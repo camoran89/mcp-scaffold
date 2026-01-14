@@ -110,6 +110,7 @@ spec:
     protocol: TCP
     name: http
   type: ClusterIP
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -122,6 +123,7 @@ data:
     {
       "mcpServers": {}
     }
+---
 apiVersion: v1
 kind: Secret
 metadata:
