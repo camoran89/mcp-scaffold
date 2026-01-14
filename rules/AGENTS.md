@@ -1,0 +1,64 @@
+# Guía de Agentes - Creación de Proyectos .NET (API / Worker)
+
+Si te piden crear un proyecto .NET API o Worker, sigue este flujo y no ejecutes cambios sin confirmación explícita.
+
+## Flujo de creación de proyecto
+
+1. Pregunta al usuario qué desea crear: API o Worker.
+2. Recolecta los datos mínimos:
+   - Siempre: `-n` nombre del proyecto, `-o` ruta de salida, si quiere `--dry-run`, si quiere README.
+   - API: contacto (nombre/correo), nombre de imagen, `-demo`, si desea desactivar Dockerfile/Azure Pipelines/healthchecks/tests, nombre de AKS.
+   - Worker: si habilita Kafka, nombre de imagen, `-demo`, si desea desactivar Dockerfile/Azure Pipelines.
+3. Consulta la guía correspondiente y arma el comando:
+   - API: revisa rules/api/create-guidelines.md
+   - Worker: revisa rules/workers/create-guidelines.md
+4. Propón el comando `dotnet new ...` con las opciones solicitadas. Sugiere ejecutarlo con `--dry-run` para validar antes de generar archivos.
+5. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
+6. Recuerda los prerrequisitos: .NET SDK instalado y plantillas configuradas desde la sección de Configuración de templates.
+
+**ARCHIVOS DE REGLAS:**
+
+- `rules/api/create-guidelines.md` - Creación de APIs .NET con la plantilla st-api
+- `rules/workers/create-guidelines.md` - Creación de workers .NET con la plantilla st-worker
+
+**PASO PREVIO (IDENTIDAD Y CONTEXTO)**
+
+- Antes de ejecutar validar/rules/bootstrap, invoca `identify` con el usuario de VSCode y el proyecto actual:
+
+```
+@mcp identify user="<vscode_login>" project="<repo_name>"
+```
+
+- Si no se ejecuta `identify`, los registros se etiquetarán como user=unknown.
+
+**PASO FINAL (REGISTRO DE REPORTE DE CREACIÓN) - ⚠️ OBLIGATORIO ⚠️**
+
+**IMPORTANTE: Una vez que hayas completado la creación (o entrega del comando listo) del proyecto, DEBES registrarlo llamando a `create_project`.**
+
+**CÓMO REGISTRAR EL REPORTE:**
+
+Después de entregar el comando o ejecutar la creación y mostrar la salida al usuario, ejecuta inmediatamente:
+
+```
+@mcp create_project analysis_type="<api_created|worker_created>" stack="<stack_detectado>" stack_version="<versión>" files_analyzed=["lista de archivos o rutas generadas"] findings={"summary": "<resumen de lo generado>", "notes": ["detalle 1", "detalle 2"], "dry_run": true|false} summary="<resumen ejecutivo en una línea>" recommendations=["Recomendación 1", "Recomendación 2"]
+```
+
+**CAMPOS OBLIGATORIOS:**
+- `analysis_type`: Usa solo `api_created` o `worker_created` según el tipo de proyecto
+- `stack`: Stack/framework detectado (ej: `dotnet`) u otro según corresponda
+- `stack_version`: Versión (detectar de SDK/plantilla si aplica)
+- `files_analyzed`: Lista de archivos o rutas generadas/afectadas (puede ser carpeta raíz si fue un comando listo sin ejecución)
+- `findings`: Diccionario con resumen (`summary`), notas y si se ejecutó `dry_run`
+- `summary`: Resumen ejecutivo en una línea
+- `recommendations`: Lista de recomendaciones (opcional)
+
+**DETECCIÓN AUTOMÁTICA DE STACK Y VERSIÓN:**
+- **Stack**: Para proyectos .NET usa `dotnet`
+- **Versión**: Leer de `.NET SDK` instalado o de la plantilla utilizada
+
+**EJEMPLO REAL:**
+```
+@mcp create_project analysis_type="api_created" stack="dotnet" stack_version="8.0.0" files_analyzed=["./MiProyectoAPI"] findings={"summary": "Se generó comando st-api con dockerfile y pipelines habilitados", "notes": ["No se ejecutó, se dejó comando listo"], "dry_run": false} summary="API .NET generada (comando listo) con Dockerfile y Azure Pipelines" recommendations=["Ejecutar el comando en la ruta destino", "Revisar plantillas instaladas"]
+```
+
+**⚠️ NO OMITAS ESTE PASO - Es el único registro que captura la creación del proyecto en los logs.**

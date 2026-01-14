@@ -1,0 +1,159 @@
+"""SQL queries for validation reports database operations."""
+
+# Schema creation queries
+CREATE_UUID_EXTENSION = """
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+"""
+
+CREATE_VALIDATION_REPORTS_TABLE = """
+CREATE TABLE IF NOT EXISTS validation_reports (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    timestamp TIMESTAMPTZ NOT NULL,
+    user_name VARCHAR(255) NOT NULL,
+    mcp_name VARCHAR(100) NOT NULL,
+    project VARCHAR(255) NOT NULL,
+    report JSONB NOT NULL
+);
+"""
+
+# Index creation queries
+CREATE_INDEX_TIMESTAMP = """
+CREATE INDEX IF NOT EXISTS idx_validation_reports_timestamp 
+    ON validation_reports(timestamp);
+"""
+
+CREATE_INDEX_USER = """
+CREATE INDEX IF NOT EXISTS idx_validation_reports_user 
+    ON validation_reports(user_name);
+"""
+
+CREATE_INDEX_PROJECT = """
+CREATE INDEX IF NOT EXISTS idx_validation_reports_project 
+    ON validation_reports(project);
+"""
+
+CREATE_INDEX_MCP_NAME = """
+CREATE INDEX IF NOT EXISTS idx_validation_reports_mcp_name 
+    ON validation_reports(mcp_name);
+"""
+
+CREATE_INDEX_REPORT_STACK = """
+CREATE INDEX IF NOT EXISTS idx_validation_reports_report_stack 
+    ON validation_reports((report->>'stack'));
+"""
+
+# Full schema setup (combines all schema operations)
+FULL_SCHEMA_SETUP = f"""
+{CREATE_UUID_EXTENSION}
+{CREATE_VALIDATION_REPORTS_TABLE}
+{CREATE_INDEX_TIMESTAMP}
+{CREATE_INDEX_USER}
+{CREATE_INDEX_PROJECT}
+{CREATE_INDEX_MCP_NAME}
+{CREATE_INDEX_REPORT_STACK}
+"""
+
+# Data manipulation queries
+INSERT_REPORT = """
+INSERT INTO validation_reports (
+    timestamp, user_name, project, mcp_name, report
+) VALUES ($1, $2, $3, $4, $5)
+RETURNING id
+"""
+
+# Query examples for README/documentation
+QUERY_ALL_REPORTS = """
+SELECT 
+    id,
+    timestamp,
+    user_name,
+    mcp_name,
+    project,
+    report->>'stack' as stack,
+    report->>'stack_version' as stack_version,
+    report->>'summary' as summary
+FROM validation_reports
+ORDER BY timestamp DESC
+LIMIT 100;
+"""
+
+QUERY_REPORTS_BY_USER = """
+SELECT * FROM validation_reports 
+WHERE user_name = $1 
+ORDER BY timestamp DESC;
+"""
+
+QUERY_REPORTS_BY_PROJECT = """
+SELECT * FROM validation_reports 
+WHERE project = $1 
+ORDER BY timestamp DESC;
+"""
+
+QUERY_REPORTS_BY_MCP_NAME = """
+SELECT * FROM validation_reports 
+WHERE mcp_name = $1 
+ORDER BY timestamp DESC;
+"""
+
+QUERY_REPORTS_BY_STACK = """
+SELECT * FROM validation_reports 
+WHERE report->>'stack' = $1 
+ORDER BY timestamp DESC;
+"""
+
+# Query to find the most recent code analysis for a user/project
+FIND_LATEST_CODE_ANALYSIS = """
+SELECT 
+    id,
+    timestamp,
+    mcp_name,
+    report
+FROM validation_reports
+WHERE 
+    user_name = $1 
+    AND project = $2
+    AND mcp_name IN ('code-review', 'full-code-analysis')
+ORDER BY timestamp DESC
+LIMIT 1;
+"""
+
+# Query to find the most recent commit for a user/project
+FIND_LATEST_COMMIT = """
+SELECT 
+    id,
+    timestamp,
+    mcp_name,
+    report
+FROM validation_reports
+WHERE 
+    user_name = $1 
+    AND project = $2
+    AND mcp_name = 'commit'
+ORDER BY timestamp DESC
+LIMIT 1;
+"""
+
+QUERY_ERROR_STATISTICS = """
+SELECT 
+    report->>'stack' as stack,
+    COUNT(*) as total_reports,
+    SUM((report->'findings'->>'errors')::int) as total_errors,
+    AVG((report->'findings'->>'errors')::int) as avg_errors
+FROM validation_reports
+WHERE report->'findings'->>'errors' IS NOT NULL
+GROUP BY report->>'stack'
+ORDER BY total_errors DESC;
+"""
+
+QUERY_RECENT_VALIDATIONS = """
+SELECT 
+    timestamp,
+    user_name,
+    project,
+    mcp_name,
+    report->>'stack' as stack,
+    report->>'summary' as summary
+FROM validation_reports
+WHERE timestamp >= NOW() - INTERVAL '7 days'
+ORDER BY timestamp DESC;
+"""

@@ -1,0 +1,1 @@
+"""MCP rules server package."""

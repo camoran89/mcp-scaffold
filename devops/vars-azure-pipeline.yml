@@ -1,0 +1,7 @@
+variables:
+  - group: 'create-mcp'
+
+  - ${{ if ne(variables['Build.SourceBranchName'], 'dev') }}:
+      - group: 'dev-create-mcp'
+  - ${{ if eq(variables['Build.SourceBranchName'], 'master') }}:
+      - group: 'prod-create-mcp'

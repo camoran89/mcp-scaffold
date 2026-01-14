@@ -1,0 +1,179 @@
+pool:
+  name: vmss-agents-ubuntu
+
+variables:
+- name: imageName
+  value: $(Build.Repository.Name)
+- name: acrServiceConnection
+  value: 'acrtest'
+- name: aksResourceGroup
+  value: 'GRPtestgi'
+- name: aksClusterName
+  value: 'akssatracktestgi'
+- name: aksServiceConnection
+  value: 'akssatracktestgi'
+- name: acrName
+  value: 'testregistrocontenedores.azurecr.io'
+- name: dockerfilePath
+  value: '$(Build.SourcesDirectory)/Dockerfile'
+- template: vars-azure-pipeline.yml
+
+stages:
+- stage: Build
+  displayName: Build and push stage
+  jobs:
+  - job: Build
+    displayName: Build
+    steps:
+    - checkout: self
+      fetchDepth: 0 # Deshabilita el shallow fetch para que funcione el git version
+
+    - task: gitversion/setup@0
+      displayName: 'Setup GitVersion'
+      inputs:
+        versionSpec: '5.x'
+
+    - task: gitversion/execute@0
+      displayName: 'Determine Version'
+      inputs:
+        useConfigFile: true
+        configFilePath: '$(Build.SourcesDirectory)/GitVersion.yml'
+        updateAssemblyInfo: false
+
+    - script: |
+        echo "##vso[task.setvariable variable=imageTag]$(Build.BuildNumber)"
+        echo "Version: $(Build.BuildNumber)"
+        echo "Full SemVer: $(GitVersion.FullSemVer)"
+        echo "Informational Version: $(GitVersion.InformationalVersion)"
+      displayName: 'Set version variables'
+    
+    - task: Docker@1
+      displayName: Build image
+      inputs:
+        azureSubscriptionEndpoint: $(acrServiceConnection)
+        azureContainerRegistry: $(acrName)
+        command: 'Build an image'
+        imageName: '$(imageName):$(imageTag)'
+        useDefaultContext: false
+        buildContext: '$(Build.SourcesDirectory)'
+
+    - task: Docker@1
+      displayName: Push image with version tag
+      inputs:
+        azureSubscriptionEndpoint: $(acrServiceConnection)
+        azureContainerRegistry: $(acrName)
+        command: 'Push an image'
+        imageName: '$(imageName):$(imageTag)'
+
+    - task: PublishPipelineArtifact@1
+      displayName: Publish deployment artifacts
+      inputs:
+        artifactName: 'manifests'
+        path: '$(Build.SourcesDirectory)/devops'
+
+- stage: Deploy
+  displayName: Deploy stage
+  dependsOn: Build
+  condition: succeeded()
+  variables:
+  - name: imageTag
+    value: $(Build.BuildNumber)
+  
+  jobs:
+  - job: Preparation
+    displayName: Prepare deployment manifests
+    steps:
+    - checkout: self
+      fetchDepth: 1
+
+    - task: DownloadPipelineArtifact@2
+      inputs:
+        artifactName: 'manifests'
+        downloadPath: '$(Build.SourcesDirectory)'
+
+    - task: replacetokens@5
+      displayName: 'Replace tokens in deployment file'
+      inputs:
+        rootDirectory: '$(Build.SourcesDirectory)/devops'
+        targetFiles: 'deployment.yml'
+        encoding: 'auto'
+        tokenPattern: 'custom'
+        tokenPrefix: '#{'
+        tokenSuffix: '}#'
+        writeBOM: true
+        actionOnMissing: 'fail'
+        keepToken: false
+        actionOnNoFiles: 'continue'
+        enableTransforms: false
+        variableSeparator: '.'
+        transformPrefix: '+'
+        transformSuffix: '+'
+
+    - script: |
+        echo "Image tag: $(imageTag)"
+        echo "ACR Name: $(acrName)"
+        echo "Image Name: $(imageName)"
+        cat $(Build.SourcesDirectory)/devops/deployment.yml
+      displayName: 'Display processed deployment file'
+
+    - task: PublishPipelineArtifact@1
+      displayName: Publish Processed Manifests
+      inputs:
+        artifactName: 'processed-manifests'
+        path: '$(Build.SourcesDirectory)/devops'
+
+  - job: Deploy
+    displayName: Deploy to AKS
+    dependsOn: Preparation
+    steps:
+
+    - checkout: self
+      fetchDepth: 1
+      displayName: 'Checkout source for rules/'
+
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download processed manifests'
+      inputs:
+        artifactName: 'processed-manifests'
+        downloadPath: '$(System.ArtifactsDirectory)'
+
+    - script: |
+        echo "Packaging rules for create-mcp..."
+          cd $(Build.SourcesDirectory)/rules
+          tar -czf $(System.ArtifactsDirectory)/rules.tar.gz .
+          echo "Contents packaged:"
+          tar -tzf $(System.ArtifactsDirectory)/rules.tar.gz
+          ls -la $(System.ArtifactsDirectory)/rules.tar.gz
+      displayName: 'Package create-project rules (AGENTS.md, create-guidelines)'
+
+    - task: Kubernetes@1
+      displayName: 'Delete old mcp-create-rules ConfigMap if exists'
+      inputs:
+        connectionType: 'Azure Resource Manager'
+        azureSubscriptionEndpoint: '$(aksServiceConnection)'
+        azureResourceGroup: '$(aksResourceGroup)'
+        kubernetesCluster: '$(aksClusterName)'
+        command: 'delete'
+        arguments: 'configmap mcp-create-rules --namespace=$(NAMESPACE) --ignore-not-found=true'
+      continueOnError: true
+
+    - task: Kubernetes@1
+      displayName: 'Create mcp-create-rules ConfigMap'
+      inputs:
+        connectionType: 'Azure Resource Manager'
+        azureSubscriptionEndpoint: '$(aksServiceConnection)'
+        azureResourceGroup: '$(aksResourceGroup)'
+        kubernetesCluster: '$(aksClusterName)'
+        command: 'create'
+        arguments: 'configmap mcp-create-rules --from-file=rules.tar.gz=$(System.ArtifactsDirectory)/rules.tar.gz --namespace=$(NAMESPACE)'
+
+    - task: Kubernetes@1
+      displayName: 'Apply Kubernetes deployment'
+      inputs:
+        connectionType: 'Azure Resource Manager'
+        azureSubscriptionEndpoint: '$(aksServiceConnection)'
+        azureResourceGroup: '$(aksResourceGroup)'
+        kubernetesCluster: '$(aksClusterName)'
+        command: 'apply'
+        arguments: '-f $(System.ArtifactsDirectory)/deployment.yml'
+        outputFormat: 'yaml'

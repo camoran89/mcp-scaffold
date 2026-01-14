@@ -1,0 +1,167 @@
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime
+from typing import Any, Dict, Optional
+
+from . import sql_queries
+
+try:
+    import asyncpg
+    ASYNCPG_AVAILABLE = True
+except ImportError:
+    ASYNCPG_AVAILABLE = False
+
+
+class PostgresClient:
+    """Async PostgreSQL client for validation reports."""
+
+    def __init__(self) -> None:
+        self.pool: Optional[Any] = None
+        self._dsn = os.getenv("POSTGRES_DSN")
+        self._enabled = bool(self._dsn) and ASYNCPG_AVAILABLE
+
+    async def connect(self) -> None:
+        """Initialize connection pool if enabled."""
+        if not self._enabled:
+            return
+        try:
+            self.pool = await asyncpg.create_pool(
+                self._dsn,
+                min_size=1,
+                max_size=5,
+                command_timeout=10,
+            )
+            await self._ensure_schema()
+        except Exception as e:
+            print(f"⚠️  PostgreSQL connection failed: {e}")
+            self._enabled = False
+
+    async def close(self) -> None:
+        """Close connection pool."""
+        if self.pool:
+            try:
+                await self.pool.close()
+            except Exception:
+                pass
+
+    async def _ensure_schema(self) -> None:
+        """Create validation_reports table if not exists."""
+        if not self.pool:
+            return
+        try:
+            async with self.pool.acquire() as conn:
+                # Execute schema setup statements individually to ensure reliability
+                await conn.execute(sql_queries.CREATE_UUID_EXTENSION)
+                await conn.execute(sql_queries.CREATE_VALIDATION_REPORTS_TABLE)
+                await conn.execute(sql_queries.CREATE_INDEX_TIMESTAMP)
+                await conn.execute(sql_queries.CREATE_INDEX_USER)
+                await conn.execute(sql_queries.CREATE_INDEX_PROJECT)
+                await conn.execute(sql_queries.CREATE_INDEX_MCP_NAME)
+                await conn.execute(sql_queries.CREATE_INDEX_REPORT_STACK)
+        except Exception as e:
+            print(f"⚠️  PostgreSQL schema creation failed: {e}")
+
+    async def insert_report(
+        self,
+        *,
+        timestamp: str,
+        user: str,
+        project: str,
+        mcp_name: str,
+        report: Dict[str, Any],
+    ) -> Optional[str]:
+        """Insert validation report into PostgreSQL.
+        
+        Returns the UUID of the inserted record if successful, None otherwise.
+        """
+        if not self._enabled or not self.pool:
+            return None
+
+        try:
+            # Parse timestamp
+            ts = datetime.fromisoformat(timestamp)
+            
+            # Convert report to JSON
+            report_json = json.dumps(report)
+
+            async with self.pool.acquire() as conn:
+                row = await conn.fetchrow(
+                    sql_queries.INSERT_REPORT,
+                    ts,
+                    user,
+                    project,
+                    mcp_name,
+                    report_json,
+                )
+                if row:
+                    return str(row['id'])
+            return None
+        except Exception as e:
+            print(f"⚠️  PostgreSQL insert failed: {e}")
+            return None
+
+    async def find_latest_code_analysis(
+        self,
+        *,
+        user: str,
+        project: str,
+    ) -> Optional[Dict[str, Any]]:
+        """Find the most recent code analysis (code-review or full-code-analysis) for a user/project.
+        
+        Returns a dict with id, timestamp, mcp_name, and report if found, None otherwise.
+        """
+        if not self._enabled or not self.pool:
+            return None
+
+        try:
+            async with self.pool.acquire() as conn:
+                row = await conn.fetchrow(
+                    sql_queries.FIND_LATEST_CODE_ANALYSIS,
+                    user,
+                    project,
+                )
+                if row:
+                    return {
+                        "id": str(row['id']),
+                        "timestamp": row['timestamp'].isoformat(),
+                        "mcp_name": row['mcp_name'],
+                        "report": json.loads(row['report']) if isinstance(row['report'], str) else row['report']
+                    }
+            return None
+        except Exception as e:
+            print(f"⚠️  PostgreSQL query failed: {e}")
+            return None
+
+    async def find_latest_commit(
+        self,
+        *,
+        user: str,
+        project: str,
+    ) -> Optional[Dict[str, Any]]:
+        """Find the most recent commit for a user/project.
+        
+        Returns a dict with id, timestamp, mcp_name, and report if found, None otherwise.
+        """
+        if not self._enabled or not self.pool:
+            return None
+
+        try:
+            async with self.pool.acquire() as conn:
+                row = await conn.fetchrow(
+                    sql_queries.FIND_LATEST_COMMIT,
+                    user,
+                    project,
+                )
+                if row:
+                    return {
+                        "id": str(row['id']),
+                        "timestamp": row['timestamp'].isoformat(),
+                        "mcp_name": row['mcp_name'],
+                        "report": json.loads(row['report']) if isinstance(row['report'], str) else row['report']
+                    }
+            return None
+        except Exception as e:
+            print(f"⚠️  PostgreSQL query failed: {e}")
+            return None

@@ -1,0 +1,7 @@
+assembly-versioning-scheme: MajorMinorPatch
+mode: MainLine
+tag-prefix: '[vV]'
+major-version-bump-message: '\+semver:\s?(breaking|major)'
+minor-version-bump-message: '\+semver:\s?(feature|minor)'
+patch-version-bump-message: '\+semver:\s?(.)'
+commit-message-incrementing: Enabled

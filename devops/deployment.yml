@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: create-mcp
+  namespace: #{NAMESPACE}#
+  labels:
+    app: create-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: create-mcp
+  template:
+    metadata:
+      labels:
+        app: create-mcp
+    spec:
+      imagePullSecrets:
+      - name: registrosatrack
+      tolerations:
+      - key: "kubernetes.azure.com/scalesetpriority"
+        operator: "Equal"
+        value: "spot"
+        effect: "NoSchedule"
+      initContainers:
+      - name: extract-rules
+        image: busybox:1.35
+        command: ['sh', '-c']
+        args:
+        - |
+          echo "Extracting rules.tar.gz to /app/rules..."
+          tar -xzf /tmp/rules/rules.tar.gz -C /app/rules
+          echo "Rules extracted successfully"
+          ls -la /app/rules/
+        volumeMounts:
+        - name: rules-config
+          mountPath: /tmp/rules
+          readOnly: true
+        - name: rules-volume
+          mountPath: /app/rules
+      containers:
+      - name: create-mcp
+        image: #{acrName}#/#{imageName}#:#{imageTag}#
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: RULES_DIR
+          value: /app/rules
+        - name: AGENTS_PATH
+          value: /app/rules/AGENTS.md
+        - name: MCP_HOST
+          value: "0.0.0.0"
+        - name: MCP_PORT
+          value: "8000"
+        - name: METRICS_PATH
+          value: /var/log/mcp/metrics.jsonl
+        - name: POSTGRES_DSN
+          valueFrom:
+            secretKeyRef:
+              name: mcp-postgres-credentials
+              key: dsn
+              optional: true
+        - name: VSCODE_MCP_CONFIG
+          value: /config/vscode/cline_mcp_settings.json
+        - name: TZ
+          value: America/Bogota
+        ports:
+        - containerPort: 8000
+          name: http
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        volumeMounts:
+        - name: rules-volume
+          mountPath: /app/rules
+          readOnly: true
+        - name: vscode-config
+          mountPath: /config/vscode
+          readOnly: true
+        - name: metrics-volume
+          mountPath: /var/log/mcp
+      volumes:
+      - name: rules-config
+        configMap:
+          name: mcp-create-rules
+      - name: rules-volume
+        emptyDir: {}
+      - name: vscode-config
+        configMap:
+          name: vscode-mcp-config
+          optional: true
+      - name: metrics-volume
+        emptyDir: {}
+apiVersion: v1
+kind: Service
+metadata:
+  name: create-mcp-service
+  namespace: #{NAMESPACE}#
+  labels:
+    app: create-mcp
+spec:
+  selector:
+    app: create-mcp
+  ports:
+  - port: 8000
+    targetPort: 8000
+    protocol: TCP
+    name: http
+  type: ClusterIP
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vscode-mcp-config
+  namespace: #{NAMESPACE}#
+  labels:
+    app: create-mcp
+data:
+  cline_mcp_settings.json: |
+    {
+      "mcpServers": {}
+    }
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mcp-postgres-credentials
+  namespace: #{NAMESPACE}#
+  labels:
+    app: create-mcp
+type: Opaque
+stringData:
+  dsn: "postgresql://#{POSTGRES_USER}#:#{POSTGRES_PASSWORD}#@#{POSTGRES_HOST}#:#{POSTGRES_PORT}#/#{POSTGRES_DB}#"
