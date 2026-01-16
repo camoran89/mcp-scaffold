@@ -94,6 +94,7 @@ spec:
           optional: true
       - name: metrics-volume
         emptyDir: {}
+---
 apiVersion: v1
 kind: Service
 metadata:
