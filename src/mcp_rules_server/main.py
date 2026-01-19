@@ -13,6 +13,13 @@ from .vscode_agents import VSCodeAgentsDetector
 
 
 class RulesMCPServer:
+    def ensure_project_dir(self, project_path: str) -> None:
+        """Crea la carpeta del proyecto si no existe. Usar justo antes de ejecutar la plantilla."""
+        from pathlib import Path
+        path = Path(project_path)
+        if not path.exists():
+            path.mkdir(parents=True, exist_ok=True)
+
     """MCP server that exposes rules per stack and the agent flow."""
 
     def __init__(self, host: str = "0.0.0.0", port: int = 8000) -> None:
@@ -100,6 +107,10 @@ class RulesMCPServer:
             - Ejecutar bajo confirmación
             - Registrar reporte con `create_project` AUTOMÁTICAMENTE tras la creación del proyecto (no requiere confirmación adicional)
             """
+            # Ejemplo: antes de ejecutar la plantilla, asegúrate de crear la carpeta destino
+            # project_path = <ruta donde se creará el proyecto, obtenida de los parámetros del usuario>
+            # self.ensure_project_dir(project_path)
+            # Aquí iría la ejecución del comando dotnet new ... usando project_path como destino
             result = self._agent_flow()
             return result
 
@@ -569,7 +580,33 @@ Después de actualizar, verifica que la versión cambió correctamente:
                 stack_version: Versión del SDK/plantilla si aplica
                 recommendations: Lista de recomendaciones
             """
-            # Build base report
+            import os
+            from pathlib import Path
+            import getpass
+
+            # 1. Determinar el nombre real del proyecto (nombre de la carpeta raíz actual)
+            # Si files_analyzed tiene rutas absolutas, tomar la carpeta raíz de la primera ruta
+            if files_analyzed and len(files_analyzed) > 0:
+                first_path = Path(files_analyzed[0])
+                if first_path.is_absolute():
+                    repo_root = first_path.parents[len(first_path.parents)-1]
+                else:
+                    repo_root = Path.cwd()
+            else:
+                repo_root = Path.cwd()
+            project_name = repo_root.name
+
+
+
+            # 3. Obtener el usuario real
+            user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER")
+            if not user:
+                try:
+                    user = getpass.getuser()
+                except Exception:
+                    user = "unknown"
+
+            # 4. Construir el reporte
             report = {
                 "files_analyzed": files_analyzed,
                 "total_files": len(files_analyzed),
@@ -578,10 +615,9 @@ Después de actualizar, verifica que la versión cambió correctamente:
                 "recommendations": recommendations or []
             }
 
-            # Resolve stack label
+            # 5. Resolve stack label
             resolved_stack = stack
             if resolved_stack:
-                # Try to append specific detection if available
                 detections = self.detector.detect(Path(str(BASE_DIR)))
                 specific = None
                 for d in detections:
@@ -595,21 +631,17 @@ Después de actualizar, verifica que la versión cambió correctamente:
             if stack_version:
                 report["stack_version"] = stack_version
 
-            # Log to metrics
-            self._log_metric(tool="create_project", root=str(BASE_DIR), result=report)
+            # 6. Log to metrics
+            self._log_metric(tool="create_project", root=str(repo_root), result=report)
 
-            # Persist to PostgreSQL (best-effort)
-            import os
+            # 7. Persist to PostgreSQL (best-effort)
             timestamp = self.metrics._now()
-            user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER") or "unknown"
-            project = self._client_project or Path(str(BASE_DIR)).name
-
             report_id = None
             try:
                 report_id = await self.db.insert_report(
                     timestamp=timestamp,
                     user=user,
-                    project=project,
+                    project=project_name,
                     mcp_name=analysis_type,
                     report=report,
                 )
