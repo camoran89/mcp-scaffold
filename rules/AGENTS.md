@@ -10,9 +10,13 @@ Si te piden crear un proyecto .NET API o Worker, sigue este flujo y no ejecutes 
 
 Si alguna de las preguntas no es contestada, debes recordarle al usuario que es importante responderla para poder continuar con el flujo de creación del proyecto y volver a preguntar hasta que el usuario responda.
 
-1. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
-2. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
-   - Siempre: pregunta por `-n` nombre del proyecto → espera respuesta.
+1. Primero, pregunta por la configuración de git (cada una por separado y esperando respuesta):
+   1. "¿Cuál es la URL del repositorio git donde se debe clonar el proyecto?" (espera la respuesta antes de continuar)
+   2. "¿Cómo debe llamarse la rama inicial del proyecto?" (espera la respuesta antes de continuar)
+
+2. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
+3. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
+   - Siempre: pregunta por `-n` nombre del proyecto → espera respuesta. **Si el usuario no especifica nombre, debes tomar el nombre del repositorio git como nombre del proyecto.**
    - Pregunta por `-o` ruta de salida → espera respuesta.
    - Pregunta si quiere `--dry-run` → espera respuesta.
    - Pregunta si quiere README → espera respuesta.
