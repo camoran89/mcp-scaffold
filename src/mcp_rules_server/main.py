@@ -96,9 +96,9 @@ class RulesMCPServer:
             
             Retorna AGENTS.md con el flujo obligatorio para creación de proyectos (.NET API/Worker):
             - Recolectar parámetros
-            - Proponer comando `dotnet new`
+            - Proponer comando `dotnet new` (la plantilla st-api o st-worker es OBLIGATORIA, nunca opcional)
             - Ejecutar bajo confirmación
-            - Registrar reporte con `create_project`
+            - Registrar reporte con `create_project` AUTOMÁTICAMENTE tras la creación del proyecto (no requiere confirmación adicional)
             """
             result = self._agent_flow()
             return result

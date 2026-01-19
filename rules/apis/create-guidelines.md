@@ -3,13 +3,15 @@
 ## Prerrequisitos
 - .NET SDK instalado y actualizado.
 - Git (opcional pero recomendado).
-- Plantillas instaladas y actualizadas siguiendo la sección de Configuración de templates.
+- Plantillas instaladas y actualizadas siguiendo la sección de Configuración de templates. **La plantilla st-api es OBLIGATORIA para crear el proyecto.**
 
 ## Comando base
 
 ```bash
 dotnet new st-api [opciones] [opciones de plantilla]
 ```
+
+> **IMPORTANTE:** El comando de creación SIEMPRE debe incluir la plantilla `st-api`. No es opcional ni puede omitirse.
 
 ## Opciones básicas
 - `-n, --name <name>`: Nombre del proyecto a crear.
@@ -49,6 +51,7 @@ dotnet new st-api [opciones] [opciones de plantilla]
 
 ## Pasos recomendados para agentes
 1. Confirmar con el usuario: nombre del proyecto, ruta de salida, si desea demo, contacto (nombre y correo), nombre de imagen, y si desea desactivar Dockerfile/Azure Pipelines/healthchecks/tests.
-2. Construir el comando `dotnet new st-api` con las opciones solicitadas.
+2. Construir el comando `dotnet new st-api` con las opciones solicitadas. **La plantilla st-api es obligatoria.**
 3. Sugerir ejecutar primero con `--dry-run` si el usuario quiere validar sin generar archivos.
 4. Ejecutar el comando solo con confirmación explícita del usuario y compartir la salida.
+5. Tras la ejecución exitosa, el agente debe registrar el reporte de creación automáticamente usando `create_project` (sin requerir confirmación adicional).
