@@ -20,6 +20,14 @@ class RulesMCPServer:
         if not path.exists():
             path.mkdir(parents=True, exist_ok=True)
 
+    def _identify(self, user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
+        """Método privado para registrar identidad del usuario y proyecto."""
+        self._client_user = user
+        self._client_ip = ip
+        project_name = self._extract_project_name(project)
+        self._client_project = project_name
+        return {"ok": True, "user": user, "ip": ip, "project": project_name}
+
     """MCP server that exposes rules per stack and the agent flow."""
 
     def __init__(self, host: str = "0.0.0.0", port: int = 8000) -> None:
@@ -172,11 +180,7 @@ class RulesMCPServer:
             Use this at session start: identify(user="<vscode_login>", ip="<client_ip>", project="<workspace>")
             El campo project será siempre el nombre del proyecto, extraído de la URL si aplica.
             """
-            self._client_user = user
-            self._client_ip = ip
-            project_name = self._extract_project_name(project)
-            self._client_project = project_name
-            return {"ok": True, "user": user, "ip": ip, "project": project_name}
+            return self._identify(user, ip, project)
 
         @self.mcp.tool()
         def generate_changelog_entry(
@@ -622,7 +626,7 @@ Después de actualizar, verifica que la versión cambió correctamente:
                     user = "unknown"
 
             # 3. Ejecutar identify antes de crear el reporte
-            self.identify(user=user, project=project_name)
+            self._identify(user=user, project=project_name)
 
             # 4. Construir el reporte
             report = {
