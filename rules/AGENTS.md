@@ -28,10 +28,10 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
       - Pregunta si desea desactivar Dockerfile/Azure Pipelines/tests → espera respuesta.
       - (El parámetro de AKS ya no es necesario, no lo incluyas en el comando.)
    - Si es Worker:
-     - Pregunta si habilita Kafka → espera respuesta.
-     - Pregunta por nombre de imagen → espera respuesta.
-     - Pregunta si desea `-demo` → espera respuesta.
-     - Pregunta si desea desactivar Dockerfile/Azure Pipelines → espera respuesta.
+   - Pregunta si habilita Kafka → espera respuesta.
+   - Pregunta por nombre de imagen → usa el nombre del proyecto
+   - La opción de demo (`-demo`) se asume siempre como **sin demo**. No preguntes al usuario, no incluyas `-demo` en el comando.
+   - **Advertencia:** Las opciones `--enable-dockerfile` y `--enable-pipelines` **no son válidas para la plantilla st-worker**. Si el tipo es Worker, omite estas opciones en el comando.
 3. Consulta la guía correspondiente y arma el comando:
    - API: revisa rules/api/create-guidelines.md
    - Worker: revisa rules/workers/create-guidelines.md
