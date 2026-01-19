@@ -18,6 +18,7 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
 3. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
    - Siempre: pregunta por `-n` nombre del proyecto → espera respuesta. **Si el usuario no especifica nombre, debes tomar el nombre del repositorio git como nombre del proyecto.**
    - Pregunta por `-o` ruta de salida → espera respuesta.
+   - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del repositorio dentro de la ruta de salida especificada y allí generar el proyecto. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el repositorio es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
    - Pregunta si quiere `--dry-run` → espera respuesta.
    - Pregunta si quiere README → espera respuesta.
    - Si es API:
