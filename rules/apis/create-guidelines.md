@@ -27,7 +27,6 @@ dotnet new st-api [opciones] [opciones de plantilla]
 - `-r, --readme`: Agrega README.md (predeterminado: true).
 - `-p:d, --dockerfile`: Agrega Dockerfile optimizado (predeterminado: true).
 - `-ap, --azure-pipelines`: Agrega pipeline YAML (predeterminado: true).
-- `-hck, --healthcheck`: Habilita healthchecks (predeterminado: true).
 - `-t, --tests`: Agrega proyectos de pruebas (predeterminado: true).
 - `-demo`: Incluye archivos de ejemplo (predeterminado: false).
 - `-imgn, --image-name`: Nombre de la imagen para el pipeline.
@@ -50,7 +49,7 @@ dotnet new st-api [opciones] [opciones de plantilla]
   ```
 
 ## Pasos recomendados para agentes
-1. Confirmar con el usuario: nombre del proyecto, ruta de salida, si desea demo, contacto (nombre y correo), nombre de imagen, y si desea desactivar Dockerfile/Azure Pipelines/healthchecks/tests.
+1. Confirmar con el usuario: nombre del proyecto, ruta de salida, si desea demo, contacto (nombre y correo), nombre de imagen, y si desea desactivar Dockerfile/Azure Pipelines/tests. (No incluyas healthchecks, no es opción válida)
 2. Construir el comando `dotnet new st-api` con las opciones solicitadas. **La plantilla st-api es obligatoria.**
 3. Sugerir ejecutar primero con `--dry-run` si el usuario quiere validar sin generar archivos.
 4. Ejecutar el comando solo con confirmación explícita del usuario y compartir la salida.

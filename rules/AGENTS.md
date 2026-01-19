@@ -25,7 +25,7 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
       - (El parámetro de contacto ya no es necesario, no lo incluyas en el comando.)
        - El nombre de la imagen Docker para la API se debe derivar automáticamente usando el nombre del repositorio/proyecto, sin preguntar al usuario.
        - Pregunta si desea `-demo` → espera respuesta.
-       - Pregunta si desea desactivar Dockerfile/Azure Pipelines/healthchecks/tests → espera respuesta.
+      - Pregunta si desea desactivar Dockerfile/Azure Pipelines/tests → espera respuesta.
       - (El parámetro de AKS ya no es necesario, no lo incluyas en el comando.)
    - Si es Worker:
      - Pregunta si habilita Kafka → espera respuesta.
