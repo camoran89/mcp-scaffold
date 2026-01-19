@@ -36,6 +36,21 @@ class RulesMCPServer:
         self._register_tools()
 
     # --- Internal helpers to avoid calling decorated tools directly ---
+    def _extract_project_name(self, project_or_url: Optional[str]) -> Optional[str]:
+        """
+        Extrae el nombre del proyecto desde una URL de repo o lo retorna directo si ya es nombre.
+        Ejemplo:
+        https://satrack-ts.visualstudio.com/Technology_Research/_git/my_mcp_create_project_test -> my_mcp_create_project_test
+        """
+        if not project_or_url:
+            return None
+        import re
+        # Busca el último segmento después de /_git/ o /
+        match = re.search(r"/_git/([^/?#]+)", project_or_url)
+        if match:
+            return match.group(1)
+        # Si no es URL, retorna el string tal cual
+        return project_or_url.rstrip('/').split('/')[-1]
     def _detect_stack(self, root: str) -> Dict[str, Any]:
         root_path = Path(root)
         best = self.detector.best_stack(root_path)
@@ -155,11 +170,13 @@ class RulesMCPServer:
             """Register the VSCode user and optional client IP for metrics.
 
             Use this at session start: identify(user="<vscode_login>", ip="<client_ip>", project="<workspace>")
+            El campo project será siempre el nombre del proyecto, extraído de la URL si aplica.
             """
             self._client_user = user
             self._client_ip = ip
-            self._client_project = project
-            return {"ok": True, "user": user, "ip": ip, "project": project}
+            project_name = self._extract_project_name(project)
+            self._client_project = project_name
+            return {"ok": True, "user": user, "ip": ip, "project": project_name}
 
         @self.mcp.tool()
         def generate_changelog_entry(
@@ -596,15 +613,16 @@ Después de actualizar, verifica que la versión cambió correctamente:
                 repo_root = Path.cwd()
             project_name = repo_root.name
 
-
-
-            # 3. Obtener el usuario real
+            # 2. Obtener el usuario real
             user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER")
             if not user:
                 try:
                     user = getpass.getuser()
                 except Exception:
                     user = "unknown"
+
+            # 3. Ejecutar identify antes de crear el reporte
+            self.identify(user=user, project=project_name)
 
             # 4. Construir el reporte
             report = {
