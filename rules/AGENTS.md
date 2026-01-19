@@ -16,17 +16,17 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
 
 2. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
 3. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
-   - Siempre: pregunta por `-n` nombre del proyecto → espera respuesta. **Si el usuario no especifica nombre, debes tomar el nombre del repositorio git como nombre del proyecto.**
+   - El nombre del proyecto será el nombre del repositorio git. Ya no es necesario preguntar por el nombre del proyecto, a menos que el usuario explícitamente quiera cambiarlo.
    - Pregunta por `-o` ruta de salida → espera respuesta.
    - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del repositorio dentro de la ruta de salida especificada y allí generar el proyecto. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el repositorio es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
    - Pregunta si quiere `--dry-run` → espera respuesta.
    - Pregunta si quiere README → espera respuesta.
-   - Si es API:
-     - Pregunta por contacto (nombre/correo) → espera respuesta.
-     - Pregunta por nombre de imagen → espera respuesta.
-     - Pregunta si desea `-demo` → espera respuesta.
-     - Pregunta si desea desactivar Dockerfile/Azure Pipelines/healthchecks/tests → espera respuesta.
-     - Pregunta por nombre de AKS → espera respuesta.
+    - Si es API:
+      - (El parámetro de contacto ya no es necesario, no lo incluyas en el comando.)
+       - El nombre de la imagen Docker para la API se debe derivar automáticamente usando el nombre del repositorio/proyecto, sin preguntar al usuario.
+       - Pregunta si desea `-demo` → espera respuesta.
+       - Pregunta si desea desactivar Dockerfile/Azure Pipelines/healthchecks/tests → espera respuesta.
+      - (El parámetro de AKS ya no es necesario, no lo incluyas en el comando.)
    - Si es Worker:
      - Pregunta si habilita Kafka → espera respuesta.
      - Pregunta por nombre de imagen → espera respuesta.
