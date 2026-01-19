@@ -2,13 +2,31 @@
 
 Si te piden crear un proyecto .NET API o Worker, sigue este flujo y no ejecutes cambios sin confirmación explícita.
 
-## Flujo de creación de proyecto
 
-1. Pregunta al usuario qué desea crear: API o Worker.
-2. Recolecta los datos mínimos:
-   - Siempre: `-n` nombre del proyecto, `-o` ruta de salida, si quiere `--dry-run`, si quiere README.
-   - API: contacto (nombre/correo), nombre de imagen, `-demo`, si desea desactivar Dockerfile/Azure Pipelines/healthchecks/tests, nombre de AKS.
-   - Worker: si habilita Kafka, nombre de imagen, `-demo`, si desea desactivar Dockerfile/Azure Pipelines.
+## Flujo de creación de proyecto (interactivo pregunta por pregunta)
+
+
+**Es obligatorio esperar la respuesta del usuario antes de continuar con la siguiente pregunta.**
+
+Si alguna de las preguntas no es contestada, debes recordarle al usuario que es importante responderla para poder continuar con el flujo de creación del proyecto y volver a preguntar hasta que el usuario responda.
+
+1. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
+2. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
+   - Siempre: pregunta por `-n` nombre del proyecto → espera respuesta.
+   - Pregunta por `-o` ruta de salida → espera respuesta.
+   - Pregunta si quiere `--dry-run` → espera respuesta.
+   - Pregunta si quiere README → espera respuesta.
+   - Si es API:
+     - Pregunta por contacto (nombre/correo) → espera respuesta.
+     - Pregunta por nombre de imagen → espera respuesta.
+     - Pregunta si desea `-demo` → espera respuesta.
+     - Pregunta si desea desactivar Dockerfile/Azure Pipelines/healthchecks/tests → espera respuesta.
+     - Pregunta por nombre de AKS → espera respuesta.
+   - Si es Worker:
+     - Pregunta si habilita Kafka → espera respuesta.
+     - Pregunta por nombre de imagen → espera respuesta.
+     - Pregunta si desea `-demo` → espera respuesta.
+     - Pregunta si desea desactivar Dockerfile/Azure Pipelines → espera respuesta.
 3. Consulta la guía correspondiente y arma el comando:
    - API: revisa rules/api/create-guidelines.md
    - Worker: revisa rules/workers/create-guidelines.md
