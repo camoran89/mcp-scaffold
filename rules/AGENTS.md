@@ -20,7 +20,7 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
    - Pregunta por `-o` ruta de salida → espera respuesta.
    - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del repositorio dentro de la ruta de salida especificada y allí generar el proyecto. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el repositorio es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
    - Pregunta si quiere `--dry-run` → espera respuesta.
-   - Pregunta si quiere README → espera respuesta.
+   - (Ya no se pregunta por README, no lo incluyas en el flujo.)
     - Si es API:
       - (El parámetro de contacto ya no es necesario, no lo incluyas en el comando.)
        - El nombre de la imagen Docker para la API se debe derivar automáticamente usando el nombre del repositorio/proyecto, sin preguntar al usuario.

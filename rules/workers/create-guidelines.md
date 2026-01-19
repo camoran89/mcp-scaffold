@@ -24,7 +24,7 @@ dotnet new st-worker [opciones] [opciones de plantilla]
 - `--type <solution>`: Tipo de plantilla (predeterminado: solution).
 
 ## Opciones de plantilla
-- `-r, --readme`: Agrega README.md (predeterminado: true).
+
 - `-p:d, --dockerfile`: Agrega Dockerfile optimizado (predeterminado: true).
 - `-ap, --azure-pipelines`: Agrega pipeline YAML (predeterminado: true).
 - `-ekafka, --enable-kafka`: Habilita configuración para Kafka (predeterminado: false).
