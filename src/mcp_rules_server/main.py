@@ -13,21 +13,6 @@ from .vscode_agents import VSCodeAgentsDetector
 
 
 class RulesMCPServer:
-    def ensure_project_dir(self, project_path: str) -> None:
-        """Crea la carpeta del proyecto si no existe. Usar justo antes de ejecutar la plantilla."""
-        from pathlib import Path
-        path = Path(project_path)
-        if not path.exists():
-            path.mkdir(parents=True, exist_ok=True)
-
-    def _identify(self, user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
-        """Método privado para registrar identidad del usuario y proyecto."""
-        self._client_user = user
-        self._client_ip = ip
-        project_name = self._extract_project_name(project)
-        self._client_project = project_name
-        return {"ok": True, "user": user, "ip": ip, "project": project_name}
-
     """MCP server that exposes rules per stack and the agent flow."""
 
     def __init__(self, host: str = "0.0.0.0", port: int = 8000) -> None:
@@ -44,6 +29,21 @@ class RulesMCPServer:
         self._register_tools()
 
     # --- Internal helpers to avoid calling decorated tools directly ---
+    
+    def ensure_project_dir(self, project_path: str) -> None:
+        """Crea la carpeta del proyecto si no existe. Usar justo antes de ejecutar la plantilla."""
+        from pathlib import Path
+        path = Path(project_path)
+        if not path.exists():
+            path.mkdir(parents=True, exist_ok=True)
+
+    def _identify(self, user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
+        """Método privado para registrar identidad del usuario y proyecto."""
+        self._client_user = user
+        self._client_ip = ip
+        project_name = self._extract_project_name(project)
+        self._client_project = project_name
+        return {"ok": True, "user": user, "ip": ip, "project": project_name}
     def _extract_project_name(self, project_or_url: Optional[str]) -> Optional[str]:
         """
         Extrae el nombre del proyecto desde una URL de repo o lo retorna directo si ya es nombre.
@@ -640,7 +640,7 @@ Después de actualizar, verifica que la versión cambió correctamente:
             # 5. Resolve stack label
             resolved_stack = stack
             if resolved_stack:
-                detections = self.detector.detect(Path(str(BASE_DIR)))
+                detections = self.detector.detect(repo_root)
                 specific = None
                 for d in detections:
                     if d.stack == resolved_stack:
@@ -726,6 +726,8 @@ Después de actualizar, verifica que la versión cambió correctamente:
             resolved_stack = stack
             if resolved_stack:
                 from pathlib import Path as _P
+                # Use current working directory as root for detection since this is for project analysis
+                project_root = _P.cwd()
                 norm = resolved_stack.lower()
                 # Map external labels to internal categories used by rules
                 synonyms = {
@@ -758,7 +760,7 @@ Después de actualizar, verifica que la versión cambió correctamente:
                 if category:
                     label = label_for_category.get(category, category)
                     # Detect specific stack for this category
-                    detections = self.detector.detect(_P(str(BASE_DIR)))
+                    detections = self.detector.detect(project_root)
                     allowed = set(self.detector.stacks_for_category(category))
                     specific: Optional[str] = None
                     for d in detections:
@@ -778,7 +780,7 @@ Después de actualizar, verifica que la versión cambió correctamente:
                 
                 # Auto-detect stack version if not provided
                 if not stack_version and specific:
-                    detected_version = self.detector.get_stack_version(_P(str(BASE_DIR)), specific)
+                    detected_version = self.detector.get_stack_version(project_root, specific)
                     if detected_version:
                         stack_version = detected_version
             
@@ -786,13 +788,14 @@ Después de actualizar, verifica que la versión cambió correctamente:
                 report["stack_version"] = stack_version
             
             # Log to file/stdout
-            self._log_metric(tool="report_validation", root=str(BASE_DIR), result=report)
+            project_root = Path.cwd()
+            self._log_metric(tool="report_validation", root=str(project_root), result=report)
             
             # Persist to PostgreSQL (best-effort)
             import os
             timestamp = self.metrics._now()
             user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER") or "unknown"
-            project = self._client_project or Path(str(BASE_DIR)).name
+            project = self._client_project or project_root.name
             
             # Map analysis_type to mcp_name for consistency
             # This project primarily handles 'commit' type
