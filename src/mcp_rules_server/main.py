@@ -15,7 +15,7 @@ from .vscode_agents import VSCodeAgentsDetector
 class RulesMCPServer:
     """MCP server that exposes rules per stack and the agent flow."""
 
-    def __init__(self, host: str = "0.0.0.0", port: int = 8000) -> None:
+    def __init__(self) -> None:
         self.loader = RuleLoader()
         self.detector = StackDetector()
         self.agent_flow_loader = AgentFlowLoader()
@@ -25,7 +25,7 @@ class RulesMCPServer:
         self._client_user: Optional[str] = None
         self._client_ip: Optional[str] = None
         self._client_project: Optional[str] = None
-        self.mcp = FastMCP("mcp-create-server", host=host, port=port)
+        self.mcp = FastMCP("mcp-create-server")
         self._register_tools()
 
     # --- Internal helpers to avoid calling decorated tools directly ---
@@ -44,21 +44,96 @@ class RulesMCPServer:
         project_name = self._extract_project_name(project)
         self._client_project = project_name
         return {"ok": True, "user": user, "ip": ip, "project": project_name}
+    def _auto_detect_user_and_project(self) -> tuple[Optional[str], Optional[str]]:
+        """Detecta automáticamente el usuario y proyecto desde el entorno de VSCode/Git."""
+        import os
+        import getpass
+        from pathlib import Path
+        
+        # Detectar usuario
+        user = None
+        try:
+            # Orden de prioridad para detectar usuario
+            user = (
+                os.getenv("MCP_USER") or 
+                os.getenv("VSCODE_USER") or 
+                os.getenv("USER") or 
+                os.getenv("USERNAME") or
+                getpass.getuser()
+            )
+        except Exception:
+            user = "unknown"
+        
+        # Detectar proyecto
+        project = None
+        try:
+            cwd = Path.cwd()
+            
+            # 1. Intentar leer desde .git/config para obtener la URL del repositorio
+            git_config = cwd / ".git" / "config"
+            if git_config.exists():
+                config_content = git_config.read_text(encoding="utf-8", errors="ignore")
+                import re
+                # Buscar origin URL
+                match = re.search(r'\[remote "origin"\][\s\S]*?url\s*=\s*(.+)', config_content)
+                if match:
+                    url = match.group(1).strip()
+                    # Extraer nombre del proyecto de la URL
+                    project = self._extract_project_name(url)
+            
+            # 2. Si no se encontró en git config, usar el nombre de la carpeta
+            if not project:
+                project = cwd.name
+                
+        except Exception:
+            project = "unknown"
+            
+        return user, project
+
     def _extract_project_name(self, project_or_url: Optional[str]) -> Optional[str]:
         """
         Extrae el nombre del proyecto desde una URL de repo o lo retorna directo si ya es nombre.
-        Ejemplo:
-        https://satrack-ts.visualstudio.com/Technology_Research/_git/my_mcp_create_project_test -> my_mcp_create_project_test
+        Soporta URLs de:
+        - Azure DevOps: https://satrack-ts.visualstudio.com/Artificial-Intelligence/_git/mcp-scaffold -> mcp-scaffold
+        - GitHub: https://github.com/user/repo.git -> repo
+        - GitLab: https://gitlab.com/user/repo.git -> repo
         """
         if not project_or_url:
             return None
         import re
-        # Busca el último segmento después de /_git/ o /
-        match = re.search(r"/_git/([^/?#]+)", project_or_url)
+        
+        # Limpiar espacios y caracteres especiales
+        url = project_or_url.strip()
+        
+        # 1. Azure DevOps URLs: /_git/nombre
+        match = re.search(r"/_git/([^/?#]+)", url)
         if match:
             return match.group(1)
-        # Si no es URL, retorna el string tal cual
-        return project_or_url.rstrip('/').split('/')[-1]
+        
+        # 2. GitHub/GitLab URLs: /nombre.git o /nombre al final
+        match = re.search(r"/([^/?#]+)\.git$", url)
+        if match:
+            return match.group(1)
+            
+        # 3. URLs que terminan en /nombre
+        match = re.search(r"/([^/?#]+)/?$", url)
+        if match:
+            name = match.group(1)
+            # Evitar nombres genéricos como "git" o "_git"
+            if name not in ["git", "_git", "repos", "repository"]:
+                return name
+        
+        # 4. Si no es URL, retorna el string tal cual (último segmento si tiene /)
+        if not url.startswith(("http://", "https://", "git@")):
+            return url.rstrip('/').split('/')[-1]
+            
+        # 5. Fallback: extraer último segmento que no sea genérico
+        parts = url.rstrip('/').split('/')
+        for part in reversed(parts):
+            if part and part not in ["git", "_git", "repos", "repository", ".git"]:
+                return part.replace(".git", "")
+                
+        return None
     def _detect_stack(self, root: str) -> Dict[str, Any]:
         root_path = Path(root)
         best = self.detector.best_stack(root_path)
@@ -615,18 +690,26 @@ Después de actualizar, verifica que la versión cambió correctamente:
                     repo_root = Path.cwd()
             else:
                 repo_root = Path.cwd()
-            project_name = repo_root.name
 
-            # 2. Obtener el usuario real
-            user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER")
-            if not user:
-                try:
-                    user = getpass.getuser()
-                except Exception:
-                    user = "unknown"
+            # 2. Obtener el usuario real y proyecto
+            if not self._client_user or not self._client_project:
+                auto_user, auto_project = self._auto_detect_user_and_project()
+                user = self._client_user or auto_user or "unknown"
+                # Para create_project, el proyecto debería ser el nombre de la carpeta donde se creó
+                if files_analyzed and len(files_analyzed) > 0:
+                    first_path = Path(files_analyzed[0])
+                    if first_path.is_absolute():
+                        project = first_path.parent.name if first_path.is_file() else first_path.name
+                    else:
+                        project = self._client_project or auto_project or Path.cwd().name
+                else:
+                    project = self._client_project or auto_project or Path.cwd().name
+            else:
+                user = self._client_user
+                project = self._client_project
 
-            # 3. Ejecutar identify antes de crear el reporte
-            self._identify(user=user, project=project_name)
+            # 3. Ejecutar identify antes de crear el reporte para asegurar consistencia
+            self._identify(user=user, project=project)
 
             # 4. Construir el reporte
             report = {
@@ -663,7 +746,7 @@ Después de actualizar, verifica que la versión cambió correctamente:
                 report_id = await self.db.insert_report(
                     timestamp=timestamp,
                     user=user,
-                    project=project_name,
+                    project=project,
                     mcp_name=analysis_type,
                     report=report,
                 )
@@ -794,8 +877,15 @@ Después de actualizar, verifica que la versión cambió correctamente:
             # Persist to PostgreSQL (best-effort)
             import os
             timestamp = self.metrics._now()
-            user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER") or "unknown"
-            project = self._client_project or project_root.name
+            
+            # Auto-detectar usuario y proyecto si no se ha llamado identify
+            if not self._client_user or not self._client_project:
+                auto_user, auto_project = self._auto_detect_user_and_project()
+                user = self._client_user or auto_user or "unknown"
+                project = self._client_project or auto_project or "unknown"
+            else:
+                user = self._client_user
+                project = self._client_project
             
             # Map analysis_type to mcp_name for consistency
             # This project primarily handles 'commit' type
@@ -908,7 +998,9 @@ Después de actualizar, verifica que la versión cambió correctamente:
         # Initialize PostgreSQL connection pool
         await self.db.connect()
         try:
-            await self.mcp.run_http_async(transport="sse")
+            host = os.getenv("MCP_HOST", "0.0.0.0")
+            port = int(os.getenv("MCP_PORT", "8000"))
+            await self.mcp.run_http_async(transport="sse", host=host, port=port)
         finally:
             # Cleanup on shutdown
             await self.db.close()
@@ -918,9 +1010,7 @@ def main() -> None:
     import asyncio
     import os
     
-    host = os.getenv("MCP_HOST", "0.0.0.0")
-    port = int(os.getenv("MCP_PORT", "8000"))
-    server = RulesMCPServer(host=host, port=port)
+    server = RulesMCPServer()
     asyncio.run(server.run_async())
 
 
