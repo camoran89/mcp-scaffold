@@ -14,10 +14,9 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
 
 1. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
 2. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
-   - Pregunta el nombre del proyecto → espera respuesta. **Inmediatamente después de recibir la respuesta, ejecuta automáticamente**: `@mcp identify user="<usuario_ya_identificado>" project="<nombre_que_respondio_usuario>"`
+   - Pregunta el nombre del proyecto → espera respuesta.
    - Pregunta por `-o` ruta de salida → espera respuesta.
    - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del proyecto dentro de la ruta de salida especificada. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el proyecto es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
-   - Pregunta si quiere `--dry-run` para validar sin crear archivos → espera respuesta.
    - **Opciones adicionales (solo si el usuario las menciona explícitamente):**
      - Si es API y el usuario menciona ejemplos: Pregunta si desea `-demo` → espera respuesta.
      - Si es Worker y el usuario menciona Kafka: Pregunta si habilita Kafka → espera respuesta.
@@ -26,7 +25,7 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
    - API: `dotnet new st-api -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
    - Worker: `dotnet new st-worker -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
    - Revisa rules/apis/create-guidelines.md o rules/workers/create-guidelines.md para opciones adicionales si el usuario las necesita.
-4. Propón el comando `dotnet new ...` de forma simple. Si el usuario aceptó `--dry-run`, inclúyelo en el comando.
+4. Propón el comando `dotnet new ...` de forma simple.
 5. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
 6. **Después de ejecutar el comando exitosamente, abre automáticamente el proyecto en VSCode** ejecutando:
    ```
@@ -48,7 +47,8 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
 @mcp identify user="<vscode_login>"
 ```
 
-- `user`: Usar el nombre de usuario de VSCode (ejemplo: "sergio_perez")
+- `user`: Usar el nombre de usuario de VSCode (ejemplo: "juan_perez")
+- El comando `identify` detectará automáticamente el nombre del proyecto según el contexto
 
 **⚠️ Sin este paso, los registros se etiquetarán incorrectamente como user=unknown.**
 

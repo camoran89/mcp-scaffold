@@ -41,7 +41,14 @@ class RulesMCPServer:
         """Método privado para registrar identidad del usuario y proyecto."""
         self._client_user = user
         self._client_ip = ip
-        project_name = self._extract_project_name(project)
+        
+        # Si no se proporciona proyecto, detectarlo automáticamente
+        if not project:
+            detected_user, detected_project = self._auto_detect_user_and_project()
+            project_name = detected_project
+        else:
+            project_name = self._extract_project_name(project)
+            
         self._client_project = project_name
         return {"ok": True, "user": user, "ip": ip, "project": project_name}
     def _auto_detect_user_and_project(self) -> tuple[Optional[str], Optional[str]]:
@@ -279,8 +286,9 @@ class RulesMCPServer:
         def identify(user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
             """Register the VSCode user and optional client IP for metrics.
 
-            Use this at session start: identify(user="<vscode_login>", ip="<client_ip>", project="<workspace>")
-            El campo project será siempre el nombre del proyecto, extraído de la URL si aplica.
+            Use this at session start: identify(user="<vscode_login>")
+            El campo project se detectará automáticamente desde el workspace de VSCode.
+            Opcionalmente puedes especificar project="<nombre>" si quieres sobrescribir la detección automática.
             """
             return self._identify(user, ip, project)
 
