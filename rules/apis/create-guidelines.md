@@ -5,15 +5,30 @@
 - Git (opcional pero recomendado).
 - Plantillas instaladas y actualizadas siguiendo la sección de Configuración de templates. **La plantilla st-api es OBLIGATORIA para crear el proyecto.**
 
-## Comando base
+## Comando básico recomendado
+
+Para la mayoría de los casos, usa el comando simple:
 
 ```bash
-dotnet new st-api [opciones] [opciones de plantilla]
+dotnet new st-api -n <NombreDelProyecto> -o <RutaDeSalida>
 ```
 
-> **IMPORTANTE:** El comando de creación SIEMPRE debe incluir la plantilla `st-api`. No es opcional ni puede omitirse.
+**Ejemplo:**
+```bash
+dotnet new st-api -n MiProyectoAPI -o ./MiCarpeta
+```
 
-## Opciones básicas
+La plantilla incluye por defecto:
+- ✅ Dockerfile optimizado
+- ✅ Azure Pipelines YAML
+- ✅ Proyectos de pruebas
+- ✅ README.md
+
+Solo agrega opciones adicionales si necesitas cambiar estos valores por defecto.
+
+## Opciones adicionales (solo si es necesario)
+
+### Opciones básicas del comando dotnet
 - `-n, --name <name>`: Nombre del proyecto a crear.
 - `-o, --output <output>`: Ruta de salida.
 - `--dry-run`: Muestra un resumen sin crear el proyecto.
@@ -35,22 +50,41 @@ dotnet new st-api [opciones] [opciones de plantilla]
 - `-maks, --master-aks`: Nombre que se le asigna al AKS.
 
 ## Ejemplos de uso
-- Proyecto básico:
-  ```bash
-  dotnet new st-api -n MiProyectoAPI
-  ```
-- Proyecto con opciones personalizadas:
-  ```bash
-  dotnet new st-api -n MiProyectoAPI -o ./MiCarpeta --contact-name "Juan Pérez" --contact-mail "juan@empresa.com" --image-name "mi-api-image" -demo
-  ```
-- Proyecto sin algunas características:
-  ```bash
-  dotnet new st-api -n MiProyectoAPI --dockerfile false --azure-pipelines false
-  ```
+
+### Caso básico (recomendado):
+```bash
+dotnet new st-api -n MiProyectoAPI -o ./MiCarpeta
+```
+
+### Con validación previa (dry-run):
+```bash
+dotnet new st-api -n MiProyectoAPI -o ./MiCarpeta --dry-run
+```
+
+### Con archivos de ejemplo/demo:
+```bash
+dotnet new st-api -n MiProyectoAPI -o ./MiCarpeta -demo
+```
+
+### Desactivando características específicas:
+```bash
+dotnet new st-api -n MiProyectoAPI --dockerfile false --azure-pipelines false
+```
 
 ## Pasos recomendados para agentes
-1. Confirmar con el usuario: nombre del proyecto, ruta de salida, si desea demo, contacto (nombre y correo), nombre de imagen, y si desea desactivar Dockerfile/Azure Pipelines/tests. (No incluyas healthchecks, no es opción válida)
-2. Construir el comando `dotnet new st-api` con las opciones solicitadas. **La plantilla st-api es obligatoria.**
-3. Sugerir ejecutar primero con `--dry-run` si el usuario quiere validar sin generar archivos.
-4. Ejecutar el comando solo con confirmación explícita del usuario y compartir la salida.
+
+1. **Preguntar solo lo esencial:**
+   - Nombre del proyecto (o usar nombre del repositorio)
+   - Ruta de salida
+   - Si desea `--dry-run` para validar
+   - Si desea `-demo` para incluir ejemplos (opcional, solo si el usuario lo menciona)
+
+2. **Generar comando simple:**
+   ```bash
+   dotnet new st-api -n <nombre> -o <ruta>
+   ```
+
+3. **NO incluir opciones por defecto:** Las plantillas ya tienen valores apropiados para `--dockerfile`, `--azure-pipelines`, `--tests`, `--image-name`, etc. Solo agrégalas si el usuario explícitamente quiere cambiarlas.
+
+4. Sugerir ejecutar primero con `--dry-run` si el usuario quiere validar sin generar archivos.
 5. Tras la ejecución exitosa, el agente debe registrar el reporte de creación automáticamente usando `create_project` (sin requerir confirmación adicional).

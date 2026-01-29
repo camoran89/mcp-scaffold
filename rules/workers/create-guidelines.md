@@ -5,15 +5,29 @@
 - Git (opcional pero recomendado).
 - Plantillas instaladas y actualizadas siguiendo la sección de Configuración de templates. **La plantilla st-worker es OBLIGATORIA para crear el proyecto.**
 
-## Comando base
+## Comando básico recomendado
+
+Para la mayoría de los casos, usa el comando simple:
 
 ```bash
-dotnet new st-worker [opciones] [opciones de plantilla]
+dotnet new st-worker -n <NombreDelProyecto> -o <RutaDeSalida>
 ```
 
-> **IMPORTANTE:** El comando de creación SIEMPRE debe incluir la plantilla `st-worker`. No es opcional ni puede omitirse.
+**Ejemplo:**
+```bash
+dotnet new st-worker -n MiWorkerService -o ./MiCarpeta
+```
 
-## Opciones básicas
+La plantilla incluye por defecto:
+- ✅ Dockerfile optimizado
+- ✅ Azure Pipelines YAML
+- ✅ Configuración básica de Worker
+
+Solo agrega opciones adicionales si necesitas cambiar estos valores por defecto.
+
+## Opciones adicionales (solo si es necesario)
+
+### Opciones básicas del comando dotnet
 - `-n, --name <name>`: Nombre del proyecto a crear.
 - `-o, --output <output>`: Ruta de salida.
 - `--dry-run`: Muestra un resumen sin crear el proyecto.
@@ -32,22 +46,45 @@ dotnet new st-worker [opciones] [opciones de plantilla]
 - `-imgn, --image-name`: Nombre de la imagen para el pipeline (predeterminado: image-name).
 
 ## Ejemplos de uso
-- Proyecto básico:
-	```bash
-	dotnet new st-worker -n MiWorkerService
-	```
-- Proyecto con Kafka habilitado:
-	```bash
-	dotnet new st-worker -n MiWorkerService --enable-kafka true --image-name "mi-worker-image"
-	```
-- Proyecto con ejemplos y carpeta personalizada:
-	```bash
-	dotnet new st-worker -n MiWorkerService -demo true -o ./MiCarpeta
-	```
+
+### Caso básico (recomendado):
+```bash
+dotnet new st-worker -n MiWorkerService -o ./MiCarpeta
+```
+
+### Con validación previa (dry-run):
+```bash
+dotnet new st-worker -n MiWorkerService -o ./MiCarpeta --dry-run
+```
+
+### Con Kafka habilitado:
+```bash
+dotnet new st-worker -n MiWorkerService -o ./MiCarpeta --enable-kafka true
+```
+
+### Con archivos de ejemplo (NO recomendado para workers):
+```bash
+dotnet new st-worker -n MiWorkerService -o ./MiCarpeta -demo
+```
 
 ## Pasos recomendados para agentes
-1. Confirmar con el usuario: nombre del proyecto, ruta de salida, si habilitar Kafka, si desea demo, nombre de imagen y si desea desactivar Dockerfile/Azure Pipelines.
-2. Construir el comando `dotnet new st-worker` con las opciones solicitadas. **La plantilla st-worker es obligatoria.**
+
+1. **Preguntar solo lo esencial:**
+   - Nombre del proyecto (o usar nombre del repositorio)
+   - Ruta de salida
+   - Si desea `--dry-run` para validar
+   - Si necesita Kafka: `--enable-kafka true` (opcional, solo si el usuario lo menciona)
+
+2. **Generar comando simple:**
+   ```bash
+   dotnet new st-worker -n <nombre> -o <ruta>
+   ```
+
+3. **NO incluir opciones por defecto:** Las plantillas ya tienen valores apropiados para `--dockerfile`, `--azure-pipelines`, `--image-name`, etc. Solo agrégalas si el usuario explícitamente quiere cambiarlas.
+
+4. **NO incluir `-demo`**: Para workers, no se recomienda usar demo. Solo inclúyelo si el usuario explícitamente lo solicita.
+
+5. Sugerir ejecutar primero con `--dry-run` si el usuario quiere validar sin generar archivos.
 3. Sugerir ejecutar primero con `--dry-run` si el usuario quiere validar sin generar archivos.
 4. Ejecutar el comando solo con confirmación explícita del usuario y compartir la salida.
 5. Tras la ejecución exitosa, el agente debe registrar el reporte de creación automáticamente usando `create_project` (sin requerir confirmación adicional).

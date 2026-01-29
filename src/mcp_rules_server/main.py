@@ -58,9 +58,36 @@ class RulesMCPServer:
                 os.getenv("MCP_USER") or 
                 os.getenv("VSCODE_USER") or 
                 os.getenv("USER") or 
-                os.getenv("USERNAME") or
-                getpass.getuser()
+                os.getenv("USERNAME")
             )
+            
+            # Si no hay usuario de variables de entorno, intentar getpass
+            if not user:
+                detected_user = getpass.getuser()
+                # Evitar usar "root" como usuario (común en Docker)
+                user = detected_user if detected_user != "root" else None
+                
+            # Si aún no hay usuario, intentar detectar desde git config
+            if not user:
+                git_config_global = Path.home() / ".gitconfig"
+                if git_config_global.exists():
+                    config_content = git_config_global.read_text(encoding="utf-8", errors="ignore")
+                    import re
+                    # Buscar user.name o user.email en git config
+                    match = re.search(r'^\s*name\s*=\s*(.+)$', config_content, re.MULTILINE)
+                    if match:
+                        user = match.group(1).strip()
+                    else:
+                        match = re.search(r'^\s*email\s*=\s*(.+)$', config_content, re.MULTILINE)
+                        if match:
+                            email = match.group(1).strip()
+                            # Extraer nombre de usuario del email
+                            user = email.split('@')[0]
+            
+            # Si aún no hay usuario válido
+            if not user:
+                user = "unknown"
+                
         except Exception:
             user = "unknown"
         
@@ -680,36 +707,18 @@ Después de actualizar, verifica que la versión cambió correctamente:
             from pathlib import Path
             import getpass
 
-            # 1. Determinar el nombre real del proyecto (nombre de la carpeta raíz actual)
-            # Si files_analyzed tiene rutas absolutas, tomar la carpeta raíz de la primera ruta
-            if files_analyzed and len(files_analyzed) > 0:
-                first_path = Path(files_analyzed[0])
-                if first_path.is_absolute():
-                    repo_root = first_path.parents[len(first_path.parents)-1]
-                else:
-                    repo_root = Path.cwd()
-            else:
-                repo_root = Path.cwd()
-
-            # 2. Obtener el usuario real y proyecto
-            if not self._client_user or not self._client_project:
-                auto_user, auto_project = self._auto_detect_user_and_project()
-                user = self._client_user or auto_user or "unknown"
-                # Para create_project, el proyecto debería ser el nombre de la carpeta donde se creó
-                if files_analyzed and len(files_analyzed) > 0:
-                    first_path = Path(files_analyzed[0])
-                    if first_path.is_absolute():
-                        project = first_path.parent.name if first_path.is_file() else first_path.name
-                    else:
-                        project = self._client_project or auto_project or Path.cwd().name
-                else:
-                    project = self._client_project or auto_project or Path.cwd().name
-            else:
+            # 1. Usar los valores ya establecidos por identify si existen y son válidos
+            if self._client_user and self._client_user not in ["root", "unknown"] and self._client_project:
+                # Ya se llamó identify con valores válidos, usarlos directamente
                 user = self._client_user
                 project = self._client_project
-
-            # 3. Ejecutar identify antes de crear el reporte para asegurar consistencia
-            self._identify(user=user, project=project)
+            else:
+                # No hay valores válidos, auto-detectar
+                auto_user, auto_project = self._auto_detect_user_and_project()
+                user = auto_user if auto_user not in ["root", "unknown"] else "unknown"
+                project = auto_project or Path.cwd().name
+                # Actualizar el estado interno
+                self._identify(user=user, project=project)
 
             # 4. Construir el reporte
             report = {
@@ -878,14 +887,16 @@ Después de actualizar, verifica que la versión cambió correctamente:
             import os
             timestamp = self.metrics._now()
             
-            # Auto-detectar usuario y proyecto si no se ha llamado identify
-            if not self._client_user or not self._client_project:
-                auto_user, auto_project = self._auto_detect_user_and_project()
-                user = self._client_user or auto_user or "unknown"
-                project = self._client_project or auto_project or "unknown"
-            else:
+            # Usar los valores ya establecidos por identify si existen y son válidos
+            if self._client_user and self._client_user not in ["root", "unknown"] and self._client_project:
+                # Ya se llamó identify con valores válidos, usarlos directamente
                 user = self._client_user
                 project = self._client_project
+            else:
+                # No hay valores válidos, auto-detectar
+                auto_user, auto_project = self._auto_detect_user_and_project()
+                user = auto_user if auto_user not in ["root", "unknown"] else "unknown"
+                project = auto_project or "unknown"
             
             # Map analysis_type to mcp_name for consistency
             # This project primarily handles 'commit' type

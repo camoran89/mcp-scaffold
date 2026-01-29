@@ -19,23 +19,16 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
    - El nombre del proyecto será el nombre del repositorio git. Ya no es necesario preguntar por el nombre del proyecto, a menos que el usuario explícitamente quiera cambiarlo.
    - Pregunta por `-o` ruta de salida → espera respuesta.
    - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del repositorio dentro de la ruta de salida especificada y allí generar el proyecto. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el repositorio es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
-   - Pregunta si quiere `--dry-run` → espera respuesta.
-   - (Ya no se pregunta por README, no lo incluyas en el flujo.)
-    - Si es API:
-      - (El parámetro de contacto ya no es necesario, no lo incluyas en el comando.)
-       - El nombre de la imagen Docker para la API se debe derivar automáticamente usando el nombre del repositorio/proyecto, sin preguntar al usuario.
-       - Pregunta si desea `-demo` → espera respuesta.
-      - Pregunta si desea desactivar Dockerfile/Azure Pipelines/tests → espera respuesta.
-      - (El parámetro de AKS ya no es necesario, no lo incluyas en el comando.)
-   - Si es Worker:
-   - Pregunta si habilita Kafka → espera respuesta.
-   - Pregunta por nombre de imagen → usa el nombre del proyecto
-   - La opción de demo (`-demo`) se asume siempre como **sin demo**. No preguntes al usuario, no incluyas `-demo` en el comando.
-   - **Advertencia:** Las opciones `--enable-dockerfile` y `--enable-pipelines` **no son válidas para la plantilla st-worker**. Si el tipo es Worker, omite estas opciones en el comando.
-3. Consulta la guía correspondiente y arma el comando:
-   - API: revisa rules/api/create-guidelines.md
-   - Worker: revisa rules/workers/create-guidelines.md
-4. Propón el comando `dotnet new ...` con las opciones solicitadas. Sugiere ejecutarlo con `--dry-run` para validar antes de generar archivos.
+   - Pregunta si quiere `--dry-run` para validar sin crear archivos → espera respuesta.
+   - **Opciones adicionales (solo si el usuario las menciona explícitamente):**
+     - Si es API y el usuario menciona ejemplos: Pregunta si desea `-demo` → espera respuesta.
+     - Si es Worker y el usuario menciona Kafka: Pregunta si habilita Kafka → espera respuesta.
+   - **NO preguntes ni incluyas en el comando:** `--dockerfile`, `--azure-pipelines`, `--tests`, `--image-name`, contactos, AKS. Las plantillas ya tienen valores por defecto apropiados.
+3. Consulta la guía correspondiente y arma el comando simple:
+   - API: `dotnet new st-api -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
+   - Worker: `dotnet new st-worker -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
+   - Revisa rules/apis/create-guidelines.md o rules/workers/create-guidelines.md para opciones adicionales si el usuario las necesita.
+4. Propón el comando `dotnet new ...` de forma simple. Si el usuario aceptó `--dry-run`, inclúyelo en el comando.
 5. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
 6. Recuerda los prerrequisitos: .NET SDK instalado y plantillas configuradas desde la sección de Configuración de templates.
 
