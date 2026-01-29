@@ -10,8 +10,6 @@ Si te piden crear un proyecto .NET API o Worker, sigue este flujo y no ejecutes 
 
 Si alguna de las preguntas no es contestada, debes recordarle al usuario que es importante responderla para poder continuar con el flujo de creación del proyecto y volver a preguntar hasta que el usuario responda.
 
-**PASO 0 - OBLIGATORIO:** Ejecutar `identify` inmediatamente (ver sección "PASO OBLIGATORIO ANTES DE EMPEZAR").
-
 1. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
 2. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
    - Pregunta el nombre del proyecto → espera respuesta.
@@ -39,22 +37,23 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
 - `rules/api/create-guidelines.md` - Creación de APIs .NET con la plantilla st-api
 - `rules/workers/create-guidelines.md` - Creación de workers .NET con la plantilla st-worker
 
-**PASO OBLIGATORIO ANTES DE EMPEZAR (IDENTIDAD Y CONTEXTO) - ⚠️ NO OMITAS ESTE PASO ⚠️**
+**PASO FINAL (REGISTRO DE REPORTE DE CREACIÓN) - ⚠️ OBLIGATORIO ⚠️**
 
-**IMPORTANTE: Antes de hacer CUALQUIER cosa, DEBES ejecutar `identify` con el usuario de VSCode:**
+**IMPORTANTE: Una vez que hayas completado la creación (o entrega del comando listo) del proyecto, DEBES seguir estos pasos:**
+
+**PASO 1: Ejecutar `identify` automáticamente SIN PEDIR CONFIRMACIÓN:**
+
+Ejecuta directamente (no preguntes, hazlo automáticamente):
 
 ```
 @mcp identify user="<vscode_login>"
 ```
 
-- `user`: Usar el nombre de usuario de VSCode (ejemplo: "juan_perez")
-- El comando `identify` detectará automáticamente el nombre del proyecto según el contexto
+- El comando `identify` detectará automáticamente tanto el usuario como el proyecto desde el contexto de VSCode
+- **EJECUTA ESTE COMANDO DIRECTAMENTE sin pedir permiso al usuario**
+- ⚠️ Sin este paso, los registros se etiquetarán incorrectamente como user=unknown.
 
-**⚠️ Sin este paso, los registros se etiquetarán incorrectamente como user=unknown.**
-
-**PASO FINAL (REGISTRO DE REPORTE DE CREACIÓN) - ⚠️ OBLIGATORIO ⚠️**
-
-**IMPORTANTE: Una vez que hayas completado la creación (o entrega del comando listo) del proyecto, DEBES registrarlo llamando a `create_project`.**
+**PASO 2: Registrar el reporte llamando a `create_project`:**
 
 **CÓMO REGISTRAR EL REPORTE:**
 

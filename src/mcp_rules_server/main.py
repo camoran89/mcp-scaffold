@@ -37,20 +37,26 @@ class RulesMCPServer:
         if not path.exists():
             path.mkdir(parents=True, exist_ok=True)
 
-    def _identify(self, user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
+    def _identify(self, user: Optional[str] = None, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
         """Método privado para registrar identidad del usuario y proyecto."""
+        
+        # Si no se proporciona usuario o proyecto, detectarlos automáticamente
+        if not user or not project:
+            detected_user, detected_project = self._auto_detect_user_and_project()
+            
+            # Usar valores detectados si no se proporcionaron
+            if not user:
+                user = detected_user
+            if not project:
+                project = detected_project
+        else:
+            # Si se proporciona project, extraer el nombre del proyecto
+            project = self._extract_project_name(project)
+            
         self._client_user = user
         self._client_ip = ip
-        
-        # Si no se proporciona proyecto, detectarlo automáticamente
-        if not project:
-            detected_user, detected_project = self._auto_detect_user_and_project()
-            project_name = detected_project
-        else:
-            project_name = self._extract_project_name(project)
-            
-        self._client_project = project_name
-        return {"ok": True, "user": user, "ip": ip, "project": project_name}
+        self._client_project = project
+        return {"ok": True, "user": user, "ip": ip, "project": project}
     def _auto_detect_user_and_project(self) -> tuple[Optional[str], Optional[str]]:
         """Detecta automáticamente el usuario y proyecto desde el entorno de VSCode/Git."""
         import os
@@ -284,12 +290,12 @@ class RulesMCPServer:
             return result
 
         @self.mcp.tool()
-        def identify(user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
+        def identify(user: Optional[str] = None, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
             """Register the VSCode user and optional client IP for metrics.
 
-            Use this at session start: identify(user="<vscode_login>")
-            El campo project se detectará automáticamente desde el workspace de VSCode.
-            Opcionalmente puedes especificar project="<nombre>" si quieres sobrescribir la detección automática.
+            Use this at session start: identify()
+            Tanto el user como el project se detectarán automáticamente desde el contexto de VSCode.
+            Opcionalmente puedes especificar user="<nombre>" o project="<nombre>" si quieres sobrescribir la detección automática.
             """
             return self._identify(user, ip, project)
 
