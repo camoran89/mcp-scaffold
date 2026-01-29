@@ -24,8 +24,14 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
    - API: `dotnet new st-api -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
    - Worker: `dotnet new st-worker -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
    - Revisa rules/apis/create-guidelines.md o rules/workers/create-guidelines.md para opciones adicionales si el usuario las necesita.
-4. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
-5. Recuerda los prerrequisitos: .NET SDK instalado y plantillas configuradas desde la sección de Configuración de templates.
+4. Propón el comando `dotnet new ...` de forma simple. Si el usuario aceptó `--dry-run`, inclúyelo en el comando.
+5. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
+6. **Después de ejecutar el comando exitosamente, abre automáticamente el proyecto en VSCode** ejecutando:
+   ```
+   code "<ruta_completa_del_proyecto>"
+   ```
+   Por ejemplo: `code "C:\Users\...\proyectos_creados\my_first_api"`
+7. Recuerda los prerrequisitos: .NET SDK instalado y plantillas configuradas desde la sección de Configuración de templates.
 
 **ARCHIVOS DE REGLAS:**
 

@@ -717,18 +717,29 @@ Después de actualizar, verifica que la versión cambió correctamente:
                 else:
                     repo_root = Path.cwd()
 
-            # 2. Usar los valores ya establecidos por identify si existen y son válidos
+            # 2. Determinar usuario y proyecto
             if self._client_user and self._client_user not in ["root", "unknown"] and self._client_project:
                 # Ya se llamó identify con valores válidos, usarlos directamente
                 user = self._client_user
                 project = self._client_project
             else:
-                # No hay valores válidos, extraer del nombre de la carpeta o auto-detectar
-                auto_user, auto_project = self._auto_detect_user_and_project()
-                user = auto_user if auto_user not in ["root", "unknown"] else "unknown"
-                # El nombre del proyecto es el nombre de la carpeta del proyecto creado
-                project = repo_root.name if repo_root.name not in ["app", "."] else auto_project or "unknown"
-                # Actualizar el estado interno
+                # No se llamó identify antes de create_project
+                # Para el usuario, intentar obtener de variables de entorno de VSCode
+                user = (
+                    os.getenv("MCP_USER") or 
+                    os.getenv("VSCODE_USER") or 
+                    os.getenv("USERNAME") or
+                    os.getenv("USER")
+                )
+                # Evitar usar "root" como usuario (común en contenedores Docker)
+                if not user or user == "root":
+                    user = "unknown"
+                
+                # Para el proyecto, usar el nombre de la carpeta desde files_analyzed
+                # Este es el nombre del proyecto que el usuario especificó al crear
+                project = repo_root.name
+                
+                # Actualizar el estado interno para futuras llamadas
                 self._identify(user=user, project=project)
 
             # 3. Construir el reporte
