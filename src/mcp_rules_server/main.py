@@ -995,6 +995,7 @@ Después de actualizar, verifica que la versión cambió correctamente:
 
     async def run_async(self) -> None:
         """Run server with SSE transport over HTTP (no REST endpoints)."""
+        import os
         # Initialize PostgreSQL connection pool
         await self.db.connect()
         try:
