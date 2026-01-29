@@ -718,29 +718,25 @@ Después de actualizar, verifica que la versión cambió correctamente:
                     repo_root = Path.cwd()
 
             # 2. Determinar usuario y proyecto
-            if self._client_user and self._client_user not in ["root", "unknown"] and self._client_project:
-                # Ya se llamó identify con valores válidos, usarlos directamente
+            if self._client_user and self._client_user not in ["root", "unknown"]:
+                # Se llamó identify con usuario válido
                 user = self._client_user
-                project = self._client_project
+                
+                # Para el proyecto, usar el ya identificado o el nombre de la carpeta creada
+                if self._client_project:
+                    project = self._client_project
+                else:
+                    # Se identificó solo el usuario, usar el nombre del proyecto creado
+                    project = repo_root.name
+                    # Actualizar el contexto con el proyecto
+                    self._client_project = project
             else:
-                # No se llamó identify antes de create_project
-                # Para el usuario, intentar obtener de variables de entorno de VSCode
-                user = (
-                    os.getenv("MCP_USER") or 
-                    os.getenv("VSCODE_USER") or 
-                    os.getenv("USERNAME") or
-                    os.getenv("USER")
+                # ERROR: No se llamó identify antes de create_project
+                # Esto es un error según las instrucciones de AGENTS.md
+                raise ValueError(
+                    "❌ ERROR: Debes ejecutar 'identify' antes de 'create_project'. "
+                    "Ejecuta primero: @mcp identify user=\"<usuario>\""
                 )
-                # Evitar usar "root" como usuario (común en contenedores Docker)
-                if not user or user == "root":
-                    user = "unknown"
-                
-                # Para el proyecto, usar el nombre de la carpeta desde files_analyzed
-                # Este es el nombre del proyecto que el usuario especificó al crear
-                project = repo_root.name
-                
-                # Actualizar el estado interno para futuras llamadas
-                self._identify(user=user, project=project)
 
             # 3. Construir el reporte
             report = {

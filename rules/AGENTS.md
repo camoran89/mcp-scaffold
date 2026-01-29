@@ -10,9 +10,11 @@ Si te piden crear un proyecto .NET API o Worker, sigue este flujo y no ejecutes 
 
 Si alguna de las preguntas no es contestada, debes recordarle al usuario que es importante responderla para poder continuar con el flujo de creación del proyecto y volver a preguntar hasta que el usuario responda.
 
+**PASO 0 - OBLIGATORIO:** Ejecutar `identify` inmediatamente (ver sección "PASO OBLIGATORIO ANTES DE EMPEZAR").
+
 1. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
 2. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
-   - Pregunta el nombre del proyecto → espera respuesta.
+   - Pregunta el nombre del proyecto → espera respuesta. **Inmediatamente después de recibir la respuesta, ejecuta automáticamente**: `@mcp identify user="<usuario_ya_identificado>" project="<nombre_que_respondio_usuario>"`
    - Pregunta por `-o` ruta de salida → espera respuesta.
    - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del proyecto dentro de la ruta de salida especificada. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el proyecto es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
    - Pregunta si quiere `--dry-run` para validar sin crear archivos → espera respuesta.
@@ -38,15 +40,17 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
 - `rules/api/create-guidelines.md` - Creación de APIs .NET con la plantilla st-api
 - `rules/workers/create-guidelines.md` - Creación de workers .NET con la plantilla st-worker
 
-**PASO PREVIO (IDENTIDAD Y CONTEXTO)**
+**PASO OBLIGATORIO ANTES DE EMPEZAR (IDENTIDAD Y CONTEXTO) - ⚠️ NO OMITAS ESTE PASO ⚠️**
 
-- Antes de ejecutar validar/rules/bootstrap, invoca `identify` con el usuario de VSCode y el proyecto actual:
+**IMPORTANTE: Antes de hacer CUALQUIER cosa, DEBES ejecutar `identify` con el usuario de VSCode:**
 
 ```
-@mcp identify user="<vscode_login>" project="<repo_name>"
+@mcp identify user="<vscode_login>"
 ```
 
-- Si no se ejecuta `identify`, los registros se etiquetarán como user=unknown.
+- `user`: Usar el nombre de usuario de VSCode (ejemplo: "sergio_perez")
+
+**⚠️ Sin este paso, los registros se etiquetarán incorrectamente como user=unknown.**
 
 **PASO FINAL (REGISTRO DE REPORTE DE CREACIÓN) - ⚠️ OBLIGATORIO ⚠️**
 
