@@ -101,10 +101,11 @@ class RulesMCPServer:
         # Detectar proyecto
         project = None
         try:
-            cwd = Path.cwd()
+            # Usar BASE_DIR (directorio del workspace) en lugar de cwd()
+            workspace_dir = Path(BASE_DIR)
             
             # 1. Intentar leer desde .git/config para obtener la URL del repositorio
-            git_config = cwd / ".git" / "config"
+            git_config = workspace_dir / ".git" / "config"
             if git_config.exists():
                 config_content = git_config.read_text(encoding="utf-8", errors="ignore")
                 import re
@@ -115,9 +116,9 @@ class RulesMCPServer:
                     # Extraer nombre del proyecto de la URL
                     project = self._extract_project_name(url)
             
-            # 2. Si no se encontró en git config, usar el nombre de la carpeta
+            # 2. Si no se encontró en git config, usar el nombre de la carpeta del workspace
             if not project:
-                project = cwd.name
+                project = workspace_dir.name
                 
         except Exception:
             project = "unknown"
