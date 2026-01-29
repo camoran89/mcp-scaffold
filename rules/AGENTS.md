@@ -10,15 +10,11 @@ Si te piden crear un proyecto .NET API o Worker, sigue este flujo y no ejecutes 
 
 Si alguna de las preguntas no es contestada, debes recordarle al usuario que es importante responderla para poder continuar con el flujo de creación del proyecto y volver a preguntar hasta que el usuario responda.
 
-1. Primero, pregunta por la configuración de git (cada una por separado y esperando respuesta):
-   1. "¿Cuál es la URL del repositorio git donde se debe clonar el proyecto?" (espera la respuesta antes de continuar)
-   2. "¿Cómo debe llamarse la rama inicial del proyecto?" (espera la respuesta antes de continuar)
-
-2. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
-3. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
-   - El nombre del proyecto será el nombre del repositorio git. Ya no es necesario preguntar por el nombre del proyecto, a menos que el usuario explícitamente quiera cambiarlo.
+1. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
+2. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
+   - Pregunta el nombre del proyecto → espera respuesta.
    - Pregunta por `-o` ruta de salida → espera respuesta.
-   - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del repositorio dentro de la ruta de salida especificada y allí generar el proyecto. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el repositorio es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
+   - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del proyecto dentro de la ruta de salida especificada. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el proyecto es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
    - Pregunta si quiere `--dry-run` para validar sin crear archivos → espera respuesta.
    - **Opciones adicionales (solo si el usuario las menciona explícitamente):**
      - Si es API y el usuario menciona ejemplos: Pregunta si desea `-demo` → espera respuesta.
@@ -28,9 +24,8 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
    - API: `dotnet new st-api -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
    - Worker: `dotnet new st-worker -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
    - Revisa rules/apis/create-guidelines.md o rules/workers/create-guidelines.md para opciones adicionales si el usuario las necesita.
-4. Propón el comando `dotnet new ...` de forma simple. Si el usuario aceptó `--dry-run`, inclúyelo en el comando.
-5. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
-6. Recuerda los prerrequisitos: .NET SDK instalado y plantillas configuradas desde la sección de Configuración de templates.
+4. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
+5. Recuerda los prerrequisitos: .NET SDK instalado y plantillas configuradas desde la sección de Configuración de templates.
 
 **ARCHIVOS DE REGLAS:**
 
