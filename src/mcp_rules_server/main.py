@@ -707,20 +707,31 @@ Después de actualizar, verifica que la versión cambió correctamente:
             from pathlib import Path
             import getpass
 
-            # 1. Usar los valores ya establecidos por identify si existen y son válidos
+            # 1. Determinar la ruta del proyecto desde files_analyzed
+            repo_root = Path.cwd()
+            if files_analyzed and len(files_analyzed) > 0:
+                first_path = Path(files_analyzed[0])
+                if first_path.is_absolute():
+                    # Si es una ruta absoluta, usarla como base
+                    repo_root = first_path if first_path.is_dir() else first_path.parent
+                else:
+                    repo_root = Path.cwd()
+
+            # 2. Usar los valores ya establecidos por identify si existen y son válidos
             if self._client_user and self._client_user not in ["root", "unknown"] and self._client_project:
                 # Ya se llamó identify con valores válidos, usarlos directamente
                 user = self._client_user
                 project = self._client_project
             else:
-                # No hay valores válidos, auto-detectar
+                # No hay valores válidos, extraer del nombre de la carpeta o auto-detectar
                 auto_user, auto_project = self._auto_detect_user_and_project()
                 user = auto_user if auto_user not in ["root", "unknown"] else "unknown"
-                project = auto_project or Path.cwd().name
+                # El nombre del proyecto es el nombre de la carpeta del proyecto creado
+                project = repo_root.name if repo_root.name not in ["app", "."] else auto_project or "unknown"
                 # Actualizar el estado interno
                 self._identify(user=user, project=project)
 
-            # 4. Construir el reporte
+            # 3. Construir el reporte
             report = {
                 "files_analyzed": files_analyzed,
                 "total_files": len(files_analyzed),
