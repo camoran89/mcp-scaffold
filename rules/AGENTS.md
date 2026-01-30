@@ -10,8 +10,13 @@ Si te piden crear un proyecto .NET API o Worker, sigue este flujo y no ejecutes 
 
 Si alguna de las preguntas no es contestada, debes recordarle al usuario que es importante responderla para poder continuar con el flujo de creación del proyecto y volver a preguntar hasta que el usuario responda.
 
-1. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
-2. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
+1. **PRIMERO - Configuración del repositorio Git:**
+   - Pregunta la URL del repositorio (ej: `https://github.com/usuario/mi-proyecto.git`) → espera respuesta.
+   - Pregunta el nombre de la rama donde se subirá el código (ej: `main`, `develop`, `feature/nueva-api`) → espera respuesta.
+   - Guarda estos valores para usarlos después de crear el proyecto.
+
+2. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
+3. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
    - Pregunta el nombre del proyecto → espera respuesta.
    - Pregunta por `-o` ruta de salida → espera respuesta.
    - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del proyecto dentro de la ruta de salida especificada. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el proyecto es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
@@ -19,18 +24,35 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
      - Si es API y el usuario menciona ejemplos: Pregunta si desea `-demo` → espera respuesta.
      - Si es Worker y el usuario menciona Kafka: Pregunta si habilita Kafka → espera respuesta.
    - **NO preguntes ni incluyas en el comando:** `--dockerfile`, `--azure-pipelines`, `--tests`, `--image-name`, contactos, AKS. Las plantillas ya tienen valores por defecto apropiados.
-3. Consulta la guía correspondiente y arma el comando simple:
+4. Consulta la guía correspondiente y arma el comando simple:
    - API: `dotnet new st-api -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
    - Worker: `dotnet new st-worker -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
    - Revisa rules/apis/create-guidelines.md o rules/workers/create-guidelines.md para opciones adicionales si el usuario las necesita.
-4. Propón el comando `dotnet new ...` de forma simple.
-5. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
-6. **Después de ejecutar el comando exitosamente, abre automáticamente el proyecto en VSCode** ejecutando:
+5. Propón el comando `dotnet new ...` de forma simple.
+6. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
+7. **Después de ejecutar el comando exitosamente, realiza los siguientes pasos automáticamente:**
+   
+   a. **Abre el proyecto en VSCode** ejecutando:
    ```
    code "<ruta_completa_del_proyecto>"
    ```
    Por ejemplo: `code "C:\Users\...\proyectos_creados\my_first_api"`
-7. Recuerda los prerrequisitos: .NET SDK instalado y plantillas configuradas desde la sección de Configuración de templates.
+   
+   b. **Sube el proyecto al repositorio Git** ejecutando estos comandos en la ruta del proyecto:
+   ```powershell
+   cd "<ruta_completa_del_proyecto>"
+   git init
+   git add .
+   git commit -m "feat: [INIT] Proyecto creado con plantilla st-api/st-worker"
+   git remote add origin <url_repositorio>
+   git branch -M <nombre_rama>
+   git push -u origin <nombre_rama>
+   ```
+   - Usa la URL del repositorio y la rama que el usuario proporcionó en el paso 1.
+   - Si hay error de autenticación, informa al usuario que debe configurar sus credenciales Git.
+   - Si la rama remota ya existe y hay conflictos, usa `git push -u origin <nombre_rama> --force` **solo si el usuario lo confirma**.
+
+8. Recuerda los prerrequisitos: .NET SDK instalado y plantillas configuradas desde la sección de Configuración de templates.
 
 **ARCHIVOS DE REGLAS:**
 
