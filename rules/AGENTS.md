@@ -12,12 +12,17 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
 
 1. **PRIMERO - Configuración del repositorio Git:**
    - Pregunta la URL del repositorio (ej: `https://github.com/usuario/mi-proyecto.git`) → espera respuesta.
+   - **Extrae automáticamente el nombre del proyecto de la URL del repositorio:**
+     - Si la URL es `https://github.com/usuario/mi-proyecto.git`, el nombre del proyecto es `mi-proyecto`
+     - Si la URL es `https://gitlab.com/empresa/backend/mi-api.git`, el nombre del proyecto es `mi-api`
+     - Elimina el `.git` del final si existe
+     - Usa la última parte de la ruta como nombre del proyecto
    - Pregunta el nombre de la rama donde se subirá el código (ej: `main`, `develop`, `feature/nueva-api`) → espera respuesta.
-   - Guarda estos valores para usarlos después de crear el proyecto.
+   - Guarda estos valores (URL, nombre del proyecto extraído, y rama) para usarlos después.
 
 2. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
 3. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
-   - Pregunta el nombre del proyecto → espera respuesta.
+   - **OMITE preguntar el nombre del proyecto (ya fue extraído de la URL en el paso 1).**
    - Pregunta por `-o` ruta de salida → espera respuesta.
    - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del proyecto dentro de la ruta de salida especificada. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el proyecto es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
    - **Opciones adicionales (solo si el usuario las menciona explícitamente):**
