@@ -184,11 +184,7 @@ class RulesMCPServer:
 
     def _agent_flow(self) -> Dict[str, str]:
         flow = self.agent_flow_loader.load()
-        instruction_header = (
-            "\n🚨 INSTRUCCIONES OBLIGATORIAS - SIGUE EXACTAMENTE ESTE FLUJO:\n"
-            "=================================================================\n\n"
-        )
-        return {"agents_md": instruction_header + flow.instructions}
+        return {"agents_md": flow.instructions}
 
     def _rules(self, stack: Optional[str], root: str) -> Dict[str, Any]:
         root_path = Path(root)
@@ -238,324 +234,109 @@ class RulesMCPServer:
 
         @self.mcp.tool()
         def agent_flow() -> Dict[str, str]:
-            """🚨 LLAMAR PRIMERO cuando el usuario pida crear proyecto.
-            
-            Retorna AGENTS.md con el flujo obligatorio para creación de proyectos (.NET API/Worker):
-            - Recolectar parámetros
-            - Proponer comando `dotnet new` (la plantilla st-api o st-worker es OBLIGATORIA, nunca opcional)
-            - Ejecutar bajo confirmación
-            - Registrar reporte con `create_project` AUTOMÁTICAMENTE tras la creación del proyecto (no requiere confirmación adicional)
-            """
-            # Ejemplo: antes de ejecutar la plantilla, asegúrate de crear la carpeta destino
-            # project_path = <ruta donde se creará el proyecto, obtenida de los parámetros del usuario>
-            # self.ensure_project_dir(project_path)
-            # Aquí iría la ejecución del comando dotnet new ... usando project_path como destino
-            result = self._agent_flow()
-            return result
+            """Flujo obligatorio para creación de proyectos .NET (API/Worker). Retorna AGENTS.md."""
+            return self._agent_flow()
 
         @self.mcp.tool()
         def validar() -> Dict[str, str]:
-            """Alias corto de agent_flow para creación de proyectos."""
-            result = self._agent_flow()
-            return result
+            """Alias de agent_flow."""
+            return self._agent_flow()
 
         @self.mcp.tool()
         def rules(stack: Optional[str] = None, root: str = str(BASE_DIR)) -> Dict[str, Any]:
-            """Obtener reglas de creación (AGENTS + create-guidelines).
-            
-            Retorna:
-            - AGENTS.md: flujo para creación (.NET API/Worker)
-            - create-guidelines.md: guías por tipo (api/workers)
-            """
-            result = self._rules(stack, root)
-            return result
+            """Reglas de creación por stack (AGENTS + create-guidelines)."""
+            return self._rules(stack, root)
 
         @self.mcp.tool()
         def vscode_agents() -> Dict[str, Any]:
-            """Detect available agents from VSCode/GitHub Copilot configuration."""
-            result = self._vscode_agents()
-            return result
+            """Agentes VSCode/Copilot detectados."""
+            return self._vscode_agents()
 
         @self.mcp.tool()
         def bootstrap(root: str = str(BASE_DIR)) -> Dict[str, Any]:
-            """Inicio completo: agent flow + detección de stack + reglas de creación.
-            
-            Úsalo al empezar la creación de proyecto. Incluye:
-            - AGENTS.md
-            - Stack detectado (contexto)
-            - create-guidelines (api/workers)
-            - Agentes VSCode detectados
-            """
-            result = self._bootstrap(root)
-            return result
+            """Inicio completo: agent flow + stack + reglas + agentes VSCode."""
+            return self._bootstrap(root)
 
         @self.mcp.tool()
         def identify(user: Optional[str] = None, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
-            """Register the VSCode user and optional client IP for metrics.
-
-            Use this at session start: identify()
-            Tanto el user como el project se detectarán automáticamente desde el contexto de VSCode.
-            Opcionalmente puedes especificar user="<nombre>" o project="<nombre>" si quieres sobrescribir la detección automática.
-            """
+            """Registrar usuario/proyecto para métricas. Auto-detecta desde VSCode si no se especifica."""
             return self._identify(user, ip, project)
 
         @self.mcp.tool()
-        def generate_changelog_entry(
-            commit_message: str,
-            commit_type: str,
-            version: str,
-            is_release: bool = False,
-            files_changed: Optional[List[str]] = None
-        ) -> Dict[str, Any]:
-            """Generate CHANGELOG.md entry content for a commit.
+        def get_template_flags(template_name: str) -> Dict[str, Any]:
+            """Flags disponibles para plantilla SATRACK (st-api, st-worker)."""
+            from validate_template import get_template_config
             
-            This tool generates the exact text that should be added to CHANGELOG.md
-            based on the commit information. Use this BEFORE applying the commit.
-            
-            Args:
-                commit_message: The full commit message (e.g., "feat: [HU-123] add authentication")
-                commit_type: Type of commit (feat, fix, docs, refactor, perf, chore, etc.)
-                version: Current version from package.json/pubspec.yaml/etc (e.g., "1.2.3")
-                is_release: True if this is a release commit, False for normal commits
-                files_changed: Optional list of changed files for context
-            
-            Returns:
-                Dict with:
-                - changelog_entry: Text to add to CHANGELOG.md
-                - section: Which section to add it to (Added/Changed/Fixed/Removed)
-                - instructions: How to update the CHANGELOG.md file
-            
-            Example:
-                generate_changelog_entry(
-                    commit_message="feat: [HU-123] agregar autenticación biométrica",
-                    commit_type="feat",
-                    version="1.2.3",
-                    is_release=False
-                )
-            """
-            from datetime import datetime
-            
-            # Map commit type to CHANGELOG section
-            type_to_section = {
-                "feat": "Added",
-                "fix": "Fixed",
-                "docs": "Changed",
-                "style": "Changed",
-                "refactor": "Changed",
-                "perf": "Changed",
-                "test": None,  # Usually not included unless major test suite
-                "build": "Changed",
-                "ci": "Changed",
-                "chore": "Changed",  # or Removed depending on context
-                "revert": None,  # Should revert the corresponding entry
-                "security": "Security"
-            }
-            
-            section = type_to_section.get(commit_type, "Changed")
-            
-            # Extract description from commit message
-            # Format: type(scope): [HU-XXX] description
-            # We want just the description part
-            description = commit_message
-            if ":" in commit_message:
-                description = commit_message.split(":", 1)[1].strip()
-            
-            # Get current date
-            date_str = datetime.now().strftime("%Y-%m-%d")
-            
-            # Generate entry based on whether it's a release or normal commit
-            if is_release:
-                # For release commits, we don't add a new entry
-                # We just reorganize existing entries under the version header
-                changelog_entry = f"""## [{version}] - {date_str}
-
-### Added
-[Mover entradas de 'Added' de la sección 'Sin publicar']
-
-### Changed
-[Mover entradas de 'Changed' de la sección 'Sin publicar']
-
-### Fixed
-[Mover entradas de 'Fixed' de la sección 'Sin publicar']
-
-### Removed
-[Mover entradas de 'Removed' de la sección 'Sin publicar']
-
----"""
-                
-                instructions = f"""
-**INSTRUCCIONES PARA COMMIT DE PUBLICACIÓN:**
-
-1. Cambiar el encabezado `## [Sin publicar]` por `## [{version}] - {date_str}`
-2. Mover todas las entradas existentes bajo ese encabezado
-3. Crear una NUEVA sección `## [Sin publicar]` vacía arriba con las subsecciones:
-   ```markdown
-   ## [Sin publicar]
-
-   ### Added
-
-   ### Changed
-
-   ### Fixed
-
-   ### Removed
-
-   ---
-   ```
-4. NO agregar nuevas entradas, solo reorganizar las existentes
-"""
-            else:
-                # For normal commits, add entry to [Sin publicar] section
-                entry_text = f"- v{version} ({date_str}) - {description}"
-                
-                changelog_entry = entry_text
-                
-                instructions = f"""
-**INSTRUCCIONES PARA COMMIT NORMAL:**
-
-1. Abrir el archivo CHANGELOG.md en la raíz del proyecto
-2. Si no existe, crear uno con la estructura base (ver abajo)
-3. Buscar la sección `## [Sin publicar]`
-4. Dentro de esa sección, buscar la subsección `### {section}`
-5. Agregar la siguiente línea AL INICIO de esa subsección (más reciente primero):
-   ```markdown
-   {entry_text}
-   ```
-
-**Si el archivo CHANGELOG.md no existe, créalo con:**
-
-```markdown
-# Changelog
-
-Todos los cambios notables del proyecto serán documentados en este archivo.
-
-El formato está basado en [Keep a Changelog](https://keepachangelog.com/es/1.0.0/),
-y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
-
-## [Sin publicar]
-
-### Added
-{entry_text if section == 'Added' else ''}
-
-### Changed
-{entry_text if section == 'Changed' else ''}
-
-### Fixed
-{entry_text if section == 'Fixed' else ''}
-
-### Removed
-{entry_text if section == 'Removed' else ''}
-
----
-
-## Tipos de Cambios
-
-- **Added** para nuevas funcionalidades (feat)
-- **Changed** para cambios en funcionalidades existentes (refactor, perf, style, docs)
-- **Fixed** para corrección de errores (fix)
-- **Removed** para funcionalidades removidas (chore)
-- **Security** en caso de vulnerabilidades
-```
-"""
+            config = get_template_config(template_name)
+            if not config:
+                return {"error": f"Template '{template_name}' not found", "available": ["st-api", "st-worker"]}
             
             return {
-                "changelog_entry": changelog_entry,
-                "section": section,
-                "version": version,
-                "date": date_str,
-                "is_release": is_release,
-                "instructions": instructions,
-                "commit_message": commit_message,
-                "commit_type": commit_type
+                "template": template_name,
+                "flags": [{"name": f.name, "type": f.flag_type.value, "default": f.default_value, "required": f.required} for f in config.get_all_flags()]
             }
+        
+        @self.mcp.tool()
+        def build_template_command(template_name: str, project_name: str, output_path: str, **flags) -> Dict[str, Any]:
+            """Construir comando dotnet new con flags validados."""
+            from validate_template import get_template_config
+            
+            config = get_template_config(template_name)
+            if not config:
+                return {"error": f"Template not found", "available": ["st-api", "st-worker"]}
+            
+            params = {"name": project_name, "output": output_path, **flags}
+            is_valid, errors = config.validate_values(**params)
+            
+            if not is_valid:
+                return {"validation": False, "errors": errors}
+            
+            return {"command": config.build_command(**params), "validation": True}
+        
+        @self.mcp.tool()
+        def validate_template_flags(template_name: str, **flags) -> Dict[str, Any]:
+            """Validar flags para plantilla sin construir comando."""
+            from validate_template import get_template_config
+            
+            config = get_template_config(template_name)
+            if not config:
+                return {"valid": False, "errors": [f"Template not found"], "available": ["st-api", "st-worker"]}
+            
+            is_valid, errors = config.validate_values(**flags)
+            return {"valid": is_valid, "errors": errors}
 
         @self.mcp.tool()
-        def calculate_next_version(
-            current_version: str,
-            commit_type: str,
-            is_breaking: bool = False
-        ) -> Dict[str, Any]:
-            """Calculate next semantic version based on commit type.
+        def generate_changelog_entry(commit_message: str, commit_type: str, version: str, is_release: bool = False, files_changed: Optional[List[str]] = None) -> Dict[str, Any]:
+            """Generar entrada CHANGELOG.md para commit."""
+            from datetime import datetime
             
-            Automatically determines the next version following Semantic Versioning (SemVer):
-            - MAJOR (X.0.0): Breaking changes (feat! or fix! or is_breaking=True)
-            - MINOR (0.X.0): New features (feat)
-            - PATCH (0.0.X): Bug fixes (fix, docs, style, refactor, perf, test, chore)
+            type_to_section = {"feat": "Added", "fix": "Fixed", "docs": "Changed", "style": "Changed", "refactor": "Changed", "perf": "Changed", "build": "Changed", "ci": "Changed", "chore": "Changed", "security": "Security"}
+            section = type_to_section.get(commit_type, "Changed")
+            description = commit_message.split(":", 1)[1].strip() if ":" in commit_message else commit_message
+            date_str = datetime.now().strftime("%Y-%m-%d")
             
-            Args:
-                current_version: Current version (e.g., "1.2.3")
-                commit_type: Type of commit (feat, fix, docs, refactor, perf, chore, etc.)
-                is_breaking: True if this is a breaking change (commit_type ends with !)
+            if is_release:
+                return {"changelog_entry": f"## [{version}] - {date_str}", "section": "release", "version": version}
             
-            Returns:
-                Dict with:
-                - current_version: Version before change
-                - new_version: Calculated next version
-                - version_type: Type of version bump (major, minor, patch)
-                - reason: Explanation of why this version was chosen
-            
-            Example:
-                calculate_next_version(current_version="1.2.3", commit_type="feat", is_breaking=False)
-                # Returns: {"new_version": "1.3.0", "version_type": "minor"}
-            """
-            # Parse current version
+            return {"changelog_entry": f"- v{version} ({date_str}) - {description}", "section": section, "version": version}
+
+        @self.mcp.tool()
+        def calculate_next_version(current_version: str, commit_type: str, is_breaking: bool = False) -> Dict[str, Any]:
+            """Calcular siguiente versión semántica: MAJOR (breaking), MINOR (feat), PATCH (fix/otros)."""
             try:
                 parts = current_version.split('.')
                 if len(parts) != 3:
-                    return {
-                        "error": f"Invalid version format: {current_version}. Expected X.Y.Z",
-                        "current_version": current_version
-                    }
-                
-                major = int(parts[0])
-                minor = int(parts[1])
-                patch = int(parts[2])
+                    return {"error": f"Invalid version: {current_version}. Expected X.Y.Z"}
+                major, minor, patch = int(parts[0]), int(parts[1]), int(parts[2])
             except (ValueError, IndexError) as e:
-                return {
-                    "error": f"Cannot parse version {current_version}: {str(e)}",
-                    "current_version": current_version
-                }
+                return {"error": f"Cannot parse {current_version}: {str(e)}"}
             
-            # Determine version bump type based on commit type and breaking flag
-            version_type = "patch"  # default
-            reason = ""
-            
-            # Check for breaking changes (highest priority)
             if is_breaking or commit_type.endswith("!"):
-                version_type = "major"
-                major += 1
-                minor = 0
-                patch = 0
-                reason = "Breaking change detected (MAJOR version bump)"
-            
-            # Check for new features
-            elif commit_type in ["feat"]:
-                version_type = "minor"
-                minor += 1
-                patch = 0
-                reason = "New feature added (MINOR version bump)"
-            
-            # Everything else is a patch
+                return {"new_version": f"{major+1}.0.0", "version_type": "major"}
+            elif commit_type == "feat":
+                return {"new_version": f"{major}.{minor+1}.0", "version_type": "minor"}
             else:
-                version_type = "patch"
-                patch += 1
-                reason = f"Bug fix or improvement ({commit_type}) (PATCH version bump)"
-            
-            new_version = f"{major}.{minor}.{patch}"
-            
-            return {
-                "current_version": current_version,
-                "new_version": new_version,
-                "version_type": version_type,
-                "commit_type": commit_type,
-                "is_breaking": is_breaking,
-                "reason": reason,
-                "changes": {
-                    "major": major,
-                    "minor": minor,
-                    "patch": patch
-                }
-            }
+                return {"new_version": f"{major}.{minor}.{patch+1}", "version_type": "patch"}
 
         @self.mcp.tool()
         def update_project_version(
@@ -802,50 +583,9 @@ Después de actualizar, verifica que la versión cambió correctamente:
             return result
 
         @self.mcp.tool()
-        async def report_validation(
-            analysis_type: str,
-            files_analyzed: List[str],
-            findings: Dict[str, Any],
-            summary: str,
-            stack: Optional[str] = None,
-            stack_version: Optional[str] = None,
-            recommendations: Optional[List[str]] = None
-        ) -> Dict[str, Any]:
-            """Register a completed commit generation report.
-            
-            Call this AFTER generating a commit to log the full report.
-            
-            Args:
-                analysis_type: Type of analysis - use "commit" for commit generation
-                files_analyzed: List of files modified in the commit
-                findings: Dict with commit details (commit_message, is_release, etc.)
-                summary: Executive summary of the commit
-                stack: Optional detected framework/language (e.g., "angular", "python-fastapi", "react")
-                stack_version: Optional version of the framework/language (e.g., "17.3.0", "3.11")
-                recommendations: Optional list of recommended actions
-            
-            Example:
-                report_validation(
-                    analysis_type="commit",
-                    files_analyzed=["src/app.py", "src/utils.py"],
-                    findings={
-                        "commit_message": "feat: [HU-123] agregar autenticación biométrica",
-                        "is_release": False
-                    },
-                    summary="Commit generado para nueva funcionalidad de autenticación",
-                    stack="python-fastapi",
-                    stack_version="3.11",
-                    recommendations=["Actualizar CHANGELOG.md", "Crear tag de versión"]
-                )
-            """
-            # Build base report
-            report = {
-                "files_analyzed": files_analyzed,
-                "total_files": len(files_analyzed),
-                "findings": findings,
-                "summary": summary,
-                "recommendations": recommendations or []
-            }
+        async def report_validation(analysis_type: str, files_analyzed: List[str], findings: Dict[str, Any], summary: str, stack: Optional[str] = None, stack_version: Optional[str] = None, recommendations: Optional[List[str]] = None) -> Dict[str, Any]:
+            """Registrar reporte de validación/commit completado. Tipos: commit, code-review, full-code-analysis."""
+            report = {"files_analyzed": files_analyzed, "total_files": len(files_analyzed), "findings": findings, "summary": summary, "recommendations": recommendations or []}
 
             # Resolve stack and auto-append specific framework/technology per category
             resolved_stack = stack

@@ -5,6 +5,13 @@
 - Git (opcional pero recomendado).
 - Plantillas instaladas y actualizadas siguiendo la sección de Configuración de templates. **La plantilla st-worker es OBLIGATORIA para crear el proyecto.**
 
+## 🔍 Ver todos los flags disponibles
+
+Usa la herramienta MCP para consultar todos los flags:
+```
+@mcp-create-project get_template_flags st-worker
+```
+
 ## Comando básico recomendado
 
 Para la mayoría de los casos, usa el comando simple:
@@ -44,6 +51,20 @@ Solo agrega opciones adicionales si necesitas cambiar estos valores por defecto.
 - `-ekafka, --enable-kafka`: Habilita configuración para Kafka (predeterminado: false).
 - `-demo`: Incluye archivos de ejemplo (predeterminado: false).
 - `-imgn, --image-name`: Nombre de la imagen para el pipeline (predeterminado: image-name).
+
+## 🛠️ Construir comando con validación
+
+Usa la herramienta MCP para construir y validar el comando automáticamente:
+
+```
+@mcp-create-project build_template_command 
+  template_name="st-worker"
+  project_name="MiWorkerService"
+  output_path="./MiCarpeta"
+  enable-kafka=True
+```
+
+Esto generará el comando completo con validación de flags.
 
 ## Ejemplos de uso
 

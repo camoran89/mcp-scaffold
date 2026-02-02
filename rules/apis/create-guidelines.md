@@ -5,6 +5,13 @@
 - Git (opcional pero recomendado).
 - Plantillas instaladas y actualizadas siguiendo la sección de Configuración de templates. **La plantilla st-api es OBLIGATORIA para crear el proyecto.**
 
+## 🔍 Ver todos los flags disponibles
+
+Usa la herramienta MCP para consultar todos los flags:
+```
+@mcp-create-project get_template_flags st-api
+```
+
 ## Comando básico recomendado
 
 Para la mayoría de los casos, usa el comando simple:
@@ -19,10 +26,11 @@ dotnet new st-api -n MiProyectoAPI -o ./MiCarpeta
 ```
 
 La plantilla incluye por defecto:
-- ✅ Dockerfile optimizado
-- ✅ Azure Pipelines YAML
-- ✅ Proyectos de pruebas
-- ✅ README.md
+- ✅ Dockerfile optimizado (`--dockerfile true`)
+- ✅ Azure Pipelines YAML (`--azure-pipelines true`)
+- ✅ Proyectos de pruebas (`--tests true`)
+- ✅ README.md (`--readme true`)
+- ✅ Healthchecks (`--healthcheck true`)
 
 Solo agrega opciones adicionales si necesitas cambiar estos valores por defecto.
 
@@ -48,6 +56,21 @@ Solo agrega opciones adicionales si necesitas cambiar estos valores por defecto.
 - `-cn, --contact-name`: Nombre de contacto para Swagger UI.
 - `-cm, --contact-mail`: Correo de contacto para Swagger UI.
 - `-maks, --master-aks`: Nombre que se le asigna al AKS.
+
+## 🛠️ Construir comando con validación
+
+Usa la herramienta MCP para construir y validar el comando automáticamente:
+
+```
+@mcp-create-project build_template_command 
+  template_name="st-api"
+  project_name="MiProyectoAPI"
+  output_path="./MiCarpeta"
+  demo=True
+  tests=True
+```
+
+Esto generará el comando completo con validación de flags.
 
 ## Ejemplos de uso
 

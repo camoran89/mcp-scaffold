@@ -1,0 +1,530 @@
+{
+  "template": "st-worker",
+  "timestamp": "2026-02-02T09:43:21.650879",
+  "summary": {
+    "total_tests": 35,
+    "passed": 35,
+    "failed": 0,
+    "success_rate": "100.00%"
+  },
+  "results": [
+    {
+      "test_id": 1,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "enable-kafka": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:13.495848"
+    },
+    {
+      "test_id": 2,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "enable-kafka": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:15.616811"
+    },
+    {
+      "test_id": 3,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "enable-kafka": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:17.760556"
+    },
+    {
+      "test_id": 4,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "enable-kafka": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:20.050151"
+    },
+    {
+      "test_id": 5,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "enable-kafka": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:22.076336"
+    },
+    {
+      "test_id": 6,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "enable-kafka": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:24.127353"
+    },
+    {
+      "test_id": 7,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "enable-kafka": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:26.094518"
+    },
+    {
+      "test_id": 8,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "enable-kafka": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:28.045206"
+    },
+    {
+      "test_id": 9,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "enable-kafka": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:30.113376"
+    },
+    {
+      "test_id": 10,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "enable-kafka": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:32.197835"
+    },
+    {
+      "test_id": 11,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "enable-kafka": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:34.160046"
+    },
+    {
+      "test_id": 12,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "enable-kafka": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:36.223568"
+    },
+    {
+      "test_id": 13,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "enable-kafka": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:38.166260"
+    },
+    {
+      "test_id": 14,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "enable-kafka": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:40.139650"
+    },
+    {
+      "test_id": 15,
+      "template": "st-worker",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "enable-kafka": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:42.104608"
+    },
+    {
+      "test_id": 16,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "enable-kafka": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:44.094168"
+    },
+    {
+      "test_id": 17,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "enable-kafka": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:46.081507"
+    },
+    {
+      "test_id": 18,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "enable-kafka": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:48.028381"
+    },
+    {
+      "test_id": 19,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "enable-kafka": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:49.972558"
+    },
+    {
+      "test_id": 20,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "enable-kafka": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:52.141461"
+    },
+    {
+      "test_id": 21,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "enable-kafka": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:54.111096"
+    },
+    {
+      "test_id": 22,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "enable-kafka": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:56.019008"
+    },
+    {
+      "test_id": 23,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "enable-kafka": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:57.909329"
+    },
+    {
+      "test_id": 24,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "enable-kafka": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:59.889822"
+    },
+    {
+      "test_id": 25,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "enable-kafka": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:01.948818"
+    },
+    {
+      "test_id": 26,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "enable-kafka": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:03.822470"
+    },
+    {
+      "test_id": 27,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "enable-kafka": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:05.800672"
+    },
+    {
+      "test_id": 28,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "enable-kafka": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:07.731675"
+    },
+    {
+      "test_id": 29,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "enable-kafka": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:09.736043"
+    },
+    {
+      "test_id": 30,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "enable-kafka": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:11.891029"
+    },
+    {
+      "test_id": 31,
+      "template": "st-worker",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "enable-kafka": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:13.830529"
+    },
+    {
+      "test_id": 10001,
+      "template": "st-worker",
+      "parameters": {
+        "enable-kafka": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:15.810195",
+      "test_type": "critical"
+    },
+    {
+      "test_id": 10002,
+      "template": "st-worker",
+      "parameters": {
+        "enable-kafka": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:17.786745",
+      "test_type": "critical"
+    },
+    {
+      "test_id": 10003,
+      "template": "st-worker",
+      "parameters": {
+        "dockerfile": true,
+        "azure-pipelines": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:19.743251",
+      "test_type": "critical"
+    },
+    {
+      "test_id": 10004,
+      "template": "st-worker",
+      "parameters": {
+        "dockerfile": false,
+        "azure-pipelines": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Worker N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:43:21.650280",
+      "test_type": "critical"
+    }
+  ],
+  "failed_tests": []
+}

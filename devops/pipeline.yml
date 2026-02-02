@@ -5,15 +5,15 @@ variables:
 - name: imageName
   value: $(Build.Repository.Name)
 - name: acrServiceConnection
-  value: 'acrtest'
+  value: '#{acrServiceConnection}
 - name: aksResourceGroup
-  value: 'GRPtestgi'
+  value: '#{aksResourceGroup}'
 - name: aksClusterName
-  value: 'akssatracktestgi'
+  value: '#{aksClusterName}'
 - name: aksServiceConnection
-  value: 'akssatracktestgi'
+  value: '#{aksServiceConnection}'
 - name: acrName
-  value: 'testregistrocontenedores.azurecr.io'
+  value: '#{acrName}'
 - name: dockerfilePath
   value: '$(Build.SourcesDirectory)/Dockerfile'
 - template: vars-azure-pipeline.yml

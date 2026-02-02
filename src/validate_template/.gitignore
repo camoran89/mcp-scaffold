@@ -1,0 +1,11 @@
+# Ignore test projects created during validation
+projects/
+
+# Ignore Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Ignore temporary debug files
+debug_test/

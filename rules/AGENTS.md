@@ -2,15 +2,26 @@
 
 Si te piden crear un proyecto .NET API o Worker, sigue este flujo y no ejecutes cambios sin confirmación explícita.
 
+## Validación de plantillas
+
+**Antes de crear cualquier proyecto**, verifica que las plantillas SATRACK estén actualizadas:
+1. Repositorio oficial: `https://satrack-ts@dev.azure.com/satrack-ts/DevTools/_git/satrack-templates`
+2. Ejecuta: `dotnet new list | findstr Satrack` para ver versión instalada
+3. Si hay actualización disponible: `dotnet new install Satrack.Templates::<última-versión>`
 
 ## Flujo de creación de proyecto (interactivo pregunta por pregunta)
-
 
 **Es obligatorio esperar la respuesta del usuario antes de continuar con la siguiente pregunta.**
 
 Si alguna de las preguntas no es contestada, debes recordarle al usuario que es importante responderla para poder continuar con el flujo de creación del proyecto y volver a preguntar hasta que el usuario responda.
 
-1. **PRIMERO - Configuración del repositorio Git:**
+### PASO 1: Determinar si habrá repositorio Git
+
+Pregunta al usuario: **"¿Deseas configurar un repositorio Git para este proyecto? (Sí/No)"** → espera respuesta.
+
+**FLUJO A: SI HAY REPOSITORIO GIT (usuario responde Sí)**
+
+1. **Configuración del repositorio Git:**
    - Pregunta la URL del repositorio (ej: `https://github.com/usuario/mi-proyecto.git`) → espera respuesta.
    - **Extrae automáticamente el nombre del proyecto de la URL del repositorio:**
      - Si la URL es `https://github.com/usuario/mi-proyecto.git`, el nombre del proyecto es `mi-proyecto`
@@ -21,29 +32,25 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
    - Guarda estos valores (URL, nombre del proyecto extraído, y rama) para usarlos después.
 
 2. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
-3. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno. Después de cada pregunta, **debes esperar la respuesta del usuario antes de pasar a la siguiente**:
+
+3. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno:
    - **OMITE preguntar el nombre del proyecto (ya fue extraído de la URL en el paso 1).**
    - Pregunta por `-o` ruta de salida → espera respuesta.
-   - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del proyecto dentro de la ruta de salida especificada. Por ejemplo, si la ruta de salida es `C:/Proyectos` y el proyecto es `mi-api`, crea primero `C:/Proyectos/mi-api` y usa esa carpeta como destino del proyecto.
+   - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del proyecto dentro de la ruta de salida especificada.
    - **Opciones adicionales (solo si el usuario las menciona explícitamente):**
-     - Si es API y el usuario menciona ejemplos: Pregunta si desea `-demo` → espera respuesta.
+     - Si es API y el usuario menciona ejemplos: Pregunta si desea `--demo` → espera respuesta.
      - Si es Worker y el usuario menciona Kafka: Pregunta si habilita Kafka → espera respuesta.
-   - **NO preguntes ni incluyas en el comando:** `--dockerfile`, `--azure-pipelines`, `--tests`, `--image-name`, contactos, AKS. Las plantillas ya tienen valores por defecto apropiados.
-4. Consulta la guía correspondiente y arma el comando simple:
-   - API: `dotnet new st-api -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
-   - Worker: `dotnet new st-worker -n <nombre> -o <ruta>` [más opciones solo si el usuario las pidió explícitamente]
-   - Revisa rules/apis/create-guidelines.md o rules/workers/create-guidelines.md para opciones adicionales si el usuario las necesita.
-5. Propón el comando `dotnet new ...` de forma simple.
-6. No ejecutes el comando sin confirmación explícita. Si el usuario lo pide, ejecútalo y muestra la salida; de lo contrario, entrega el comando listo para que lo use.
-7. **Después de ejecutar el comando exitosamente, realiza los siguientes pasos automáticamente:**
+   - **NO preguntes ni incluyas en el comando:** `--dockerfile`, `--azure-pipelines`, `--tests`, `--image-name`, contactos.
+
+4. Propón el comando `dotnet new st-api -n <nombre> -o <ruta>` o `dotnet new st-worker -n <nombre> -o <ruta>`.
+
+5. No ejecutes el comando sin confirmación explícita.
+
+6. **Después de ejecutar el comando exitosamente:**
    
-   a. **Abre el proyecto en VSCode** ejecutando:
-   ```
-   code "<ruta_completa_del_proyecto>"
-   ```
-   Por ejemplo: `code "C:\Users\...\proyectos_creados\my_first_api"`
+   a. **Abre el proyecto en VSCode:** `code "<ruta_completa_del_proyecto>"`
    
-   b. **Sube el proyecto al repositorio Git** ejecutando estos comandos en la ruta del proyecto:
+   b. **Sube el proyecto al repositorio Git:**
    ```powershell
    cd "<ruta_completa_del_proyecto>"
    git init
@@ -53,11 +60,35 @@ Si alguna de las preguntas no es contestada, debes recordarle al usuario que es 
    git branch -M <nombre_rama>
    git push -u origin <nombre_rama>
    ```
-   - Usa la URL del repositorio y la rama que el usuario proporcionó en el paso 1.
-   - Si hay error de autenticación, informa al usuario que debe configurar sus credenciales Git.
-   - Si la rama remota ya existe y hay conflictos, usa `git push -u origin <nombre_rama> --force` **solo si el usuario lo confirma**.
 
-8. Recuerda los prerrequisitos: .NET SDK instalado y plantillas configuradas desde la sección de Configuración de templates.
+**FLUJO B: SIN REPOSITORIO GIT (usuario responde No)**
+
+1. **Pregunta el nombre del proyecto directamente:**
+   - Pregunta: "¿Cuál será el nombre del proyecto?" → espera respuesta.
+   - Guarda este valor como nombre del proyecto.
+
+2. Pregunta al usuario qué desea crear: API o Worker. Espera la respuesta antes de continuar.
+
+3. Según la respuesta, realiza cada pregunta de los datos mínimos uno por uno:
+   - **Ya tienes el nombre del proyecto del paso 1.**
+   - Pregunta por `-o` ruta de salida → espera respuesta.
+   - **Obligatorio:** Antes de crear el proyecto, debes crear una carpeta con el nombre del proyecto dentro de la ruta de salida especificada.
+   - **Opciones adicionales (solo si el usuario las menciona explícitamente):**
+     - Si es API y el usuario menciona ejemplos: Pregunta si desea `--demo` → espera respuesta.
+     - Si es Worker y el usuario menciona Kafka: Pregunta si habilita Kafka → espera respuesta.
+   - **NO preguntes ni incluyas en el comando:** `--dockerfile`, `--azure-pipelines`, `--tests`, `--image-name`, contactos.
+
+4. Propón el comando `dotnet new st-api -n <nombre> -o <ruta>` o `dotnet new st-worker -n <nombre> -o <ruta>`.
+
+5. No ejecutes el comando sin confirmación explícita.
+
+6. **Después de ejecutar el comando exitosamente:**
+   
+   a. **Abre el proyecto en VSCode:** `code "<ruta_completa_del_proyecto>"`
+   
+   b. **NO ejecutes comandos git** (el usuario no configuró repositorio).
+
+### Notas comunes a ambos flujos
 
 **ARCHIVOS DE REGLAS:**
 

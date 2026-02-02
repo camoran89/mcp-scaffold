@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-02-02T09:17:48.041066",
+  "total_tests": 8,
+  "passed": 8,
+  "failed": 0,
+  "output_directory": "C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects",
+  "results": [
+    {
+      "template": "st-api",
+      "test_case": "API_Default",
+      "description": "Default configuration (all defaults)",
+      "parameters": {},
+      "command": "dotnet new st-api -n \"API_Default\" -o \"C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-api\\API_Default\"",
+      "success": true,
+      "error": "",
+      "project_path": "C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-api\\API_Default"
+    },
+    {
+      "template": "st-api",
+      "test_case": "API_Minimal",
+      "description": "Minimal setup (no tests, no demo, no healthcheck)",
+      "parameters": {
+        "tests": false,
+        "demo": false,
+        "healthcheck": false
+      },
+      "command": "dotnet new st-api -n \"API_Minimal\" -o \"C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-api\\API_Minimal\" --healthcheck false --tests false",
+      "success": true,
+      "error": "",
+      "project_path": "C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-api\\API_Minimal"
+    },
+    {
+      "template": "st-api",
+      "test_case": "API_Full",
+      "description": "Full features (everything enabled)",
+      "parameters": {
+        "demo": true,
+        "tests": true,
+        "healthcheck": true,
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true
+      },
+      "command": "dotnet new st-api -n \"API_Full\" -o \"C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-api\\API_Full\" --demo true",
+      "success": true,
+      "error": "",
+      "project_path": "C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-api\\API_Full"
+    },
+    {
+      "template": "st-api",
+      "test_case": "API_NoCICD",
+      "description": "No CI/CD (no docker, no pipelines)",
+      "parameters": {
+        "dockerfile": false,
+        "azure-pipelines": false
+      },
+      "command": "dotnet new st-api -n \"API_NoCICD\" -o \"C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-api\\API_NoCICD\" --dockerfile false --azure-pipelines false",
+      "success": true,
+      "error": "",
+      "project_path": "C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-api\\API_NoCICD"
+    },
+    {
+      "template": "st-worker",
+      "test_case": "Worker_Default",
+      "description": "Default configuration",
+      "parameters": {},
+      "command": "dotnet new st-worker -n \"Worker_Default\" -o \"C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-worker\\Worker_Default\"",
+      "success": true,
+      "error": "",
+      "project_path": "C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-worker\\Worker_Default"
+    },
+    {
+      "template": "st-worker",
+      "test_case": "Worker_WithKafka",
+      "description": "With Kafka enabled",
+      "parameters": {
+        "enable-kafka": true
+      },
+      "command": "dotnet new st-worker -n \"Worker_WithKafka\" -o \"C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-worker\\Worker_WithKafka\" --enable-kafka true",
+      "success": true,
+      "error": "",
+      "project_path": "C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-worker\\Worker_WithKafka"
+    },
+    {
+      "template": "st-worker",
+      "test_case": "Worker_Minimal",
+      "description": "Minimal setup",
+      "parameters": {
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "readme": false
+      },
+      "command": "dotnet new st-worker -n \"Worker_Minimal\" -o \"C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-worker\\Worker_Minimal\" --readme false --dockerfile false --azure-pipelines false",
+      "success": true,
+      "error": "",
+      "project_path": "C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-worker\\Worker_Minimal"
+    },
+    {
+      "template": "st-worker",
+      "test_case": "Worker_Full",
+      "description": "Full features with Kafka and demo",
+      "parameters": {
+        "enable-kafka": true,
+        "demo": true,
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true
+      },
+      "command": "dotnet new st-worker -n \"Worker_Full\" -o \"C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-worker\\Worker_Full\" --enable-kafka true --demo true",
+      "success": true,
+      "error": "",
+      "project_path": "C:\\Users\\camilo_moran\\OneDrive - SATRACK\\Documentos\\Repos\\mcp-create-projects\\src\\validate_template\\projects\\st-worker\\Worker_Full"
+    }
+  ]
+}

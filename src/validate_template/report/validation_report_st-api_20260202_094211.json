@@ -1,0 +1,1086 @@
+{
+  "template": "st-api",
+  "timestamp": "2026-02-02T09:42:11.435413",
+  "summary": {
+    "total_tests": 68,
+    "passed": 68,
+    "failed": 0,
+    "success_rate": "100.00%"
+  },
+  "results": [
+    {
+      "test_id": 1,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:39:48.081498"
+    },
+    {
+      "test_id": 2,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:39:50.046191"
+    },
+    {
+      "test_id": 3,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:39:52.084664"
+    },
+    {
+      "test_id": 4,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:39:56.652698"
+    },
+    {
+      "test_id": 5,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:39:58.629861"
+    },
+    {
+      "test_id": 6,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:00.630423"
+    },
+    {
+      "test_id": 7,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:02.576641"
+    },
+    {
+      "test_id": 8,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:04.636440"
+    },
+    {
+      "test_id": 9,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:06.632353"
+    },
+    {
+      "test_id": 10,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:08.666037"
+    },
+    {
+      "test_id": 11,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:10.956071"
+    },
+    {
+      "test_id": 12,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:13.054657"
+    },
+    {
+      "test_id": 13,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:15.107436"
+    },
+    {
+      "test_id": 14,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:17.199720"
+    },
+    {
+      "test_id": 15,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:19.401982"
+    },
+    {
+      "test_id": 16,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:21.597455"
+    },
+    {
+      "test_id": 17,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:23.679603"
+    },
+    {
+      "test_id": 18,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:25.864113"
+    },
+    {
+      "test_id": 19,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:27.962362"
+    },
+    {
+      "test_id": 20,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:30.109963"
+    },
+    {
+      "test_id": 21,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:32.228558"
+    },
+    {
+      "test_id": 22,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:34.355951"
+    },
+    {
+      "test_id": 23,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:36.491124"
+    },
+    {
+      "test_id": 24,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:38.511827"
+    },
+    {
+      "test_id": 25,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:40.514366"
+    },
+    {
+      "test_id": 26,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:42.760724"
+    },
+    {
+      "test_id": 27,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:45.670760"
+    },
+    {
+      "test_id": 28,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:47.979203"
+    },
+    {
+      "test_id": 29,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:49.996151"
+    },
+    {
+      "test_id": 30,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:51.990383"
+    },
+    {
+      "test_id": 31,
+      "template": "st-api",
+      "parameters": {
+        "readme": true,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:54.117944"
+    },
+    {
+      "test_id": 32,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:56.209005"
+    },
+    {
+      "test_id": 33,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:40:58.305606"
+    },
+    {
+      "test_id": 34,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:00.307077"
+    },
+    {
+      "test_id": 35,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:02.434719"
+    },
+    {
+      "test_id": 36,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:04.562982"
+    },
+    {
+      "test_id": 37,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:06.679800"
+    },
+    {
+      "test_id": 38,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:08.896178"
+    },
+    {
+      "test_id": 39,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:10.884525"
+    },
+    {
+      "test_id": 40,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:13.106321"
+    },
+    {
+      "test_id": 41,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:15.232623"
+    },
+    {
+      "test_id": 42,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:17.221302"
+    },
+    {
+      "test_id": 43,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:19.202841"
+    },
+    {
+      "test_id": 44,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:21.301815"
+    },
+    {
+      "test_id": 45,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:23.427465"
+    },
+    {
+      "test_id": 46,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:25.457998"
+    },
+    {
+      "test_id": 47,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": true,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:27.645827"
+    },
+    {
+      "test_id": 48,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:29.725538"
+    },
+    {
+      "test_id": 49,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:31.786584"
+    },
+    {
+      "test_id": 50,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:33.921431"
+    },
+    {
+      "test_id": 51,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": true,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:35.944413"
+    },
+    {
+      "test_id": 52,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:38.049580"
+    },
+    {
+      "test_id": 53,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:40.143916"
+    },
+    {
+      "test_id": 54,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:42.357650"
+    },
+    {
+      "test_id": 55,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": true,
+        "healthcheck": false,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:44.383558"
+    },
+    {
+      "test_id": 56,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:46.323203"
+    },
+    {
+      "test_id": 57,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:48.531890"
+    },
+    {
+      "test_id": 58,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:50.701450"
+    },
+    {
+      "test_id": 59,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": true,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:52.765300"
+    },
+    {
+      "test_id": 60,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": true,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:54.852512"
+    },
+    {
+      "test_id": 61,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": true,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:56.865853"
+    },
+    {
+      "test_id": 62,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": false,
+        "demo": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:41:58.904603"
+    },
+    {
+      "test_id": 63,
+      "template": "st-api",
+      "parameters": {
+        "readme": false,
+        "dockerfile": false,
+        "azure-pipelines": false,
+        "healthcheck": false,
+        "tests": false,
+        "demo": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:01.063476"
+    },
+    {
+      "test_id": 10001,
+      "template": "st-api",
+      "parameters": {
+        "demo": true,
+        "tests": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:03.281643",
+      "test_type": "critical"
+    },
+    {
+      "test_id": 10002,
+      "template": "st-api",
+      "parameters": {
+        "demo": false,
+        "tests": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:05.352166",
+      "test_type": "critical"
+    },
+    {
+      "test_id": 10003,
+      "template": "st-api",
+      "parameters": {
+        "dockerfile": true,
+        "azure-pipelines": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:07.275179",
+      "test_type": "critical"
+    },
+    {
+      "test_id": 10004,
+      "template": "st-api",
+      "parameters": {
+        "dockerfile": false,
+        "azure-pipelines": false
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:09.330376",
+      "test_type": "critical"
+    },
+    {
+      "test_id": 10005,
+      "template": "st-api",
+      "parameters": {
+        "healthcheck": true,
+        "tests": true
+      },
+      "success": true,
+      "stdout": "The template \"Satrack Api N-layer\" was created successfully.\n\nAn update for template package 'Satrack.Templates::0.3.2' is available.\nTo update the package use:\n   dotnet new install Satrack.Templates::0.4.2\n\n",
+      "stderr": "",
+      "timestamp": "2026-02-02T09:42:11.434760",
+      "test_type": "critical"
+    }
+  ],
+  "failed_tests": []
+}

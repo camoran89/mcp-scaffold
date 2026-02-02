@@ -1,28 +1,39 @@
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from .config import DEFAULT_ENCODING, RULES_DIR, AGENTS_PATH
 from .models import RuleFile, RuleSet
 
 
 class RuleLoader:
-    """Carga reglas de creación de proyectos desde `rules/` (API/Worker)."""
+    """Carga reglas de creación de proyectos desde `rules/` (API/Worker) con cache."""
 
     def __init__(self, rules_dir: Optional[Path] = None) -> None:
         self.rules_dir = rules_dir or RULES_DIR
+        self._cache: Dict[str, RuleSet] = {}
+        self._cache_mtimes: Dict[str, float] = {}
 
     def list_stacks(self) -> List[str]:
         # Categorías soportadas para creación de proyecto
         return ["api", "workers"]
 
     def load_rules(self, stack: str = "create") -> RuleSet:
-        """Carga reglas desde `rules/`.
+        """Carga reglas desde `rules/` con cache.
         
         Siempre incluye AGENTS.md y los `create-guidelines.md` de `rules/api` y `rules/workers` si existen.
         
         Returns:
             RuleSet con AGENTS.md y guías de creación por tipo.
         """
+        # Check cache validity
+        cache_key = stack
+        if cache_key in self._cache:
+            # Verify AGENTS.md hasn't changed
+            if AGENTS_PATH.exists():
+                current_mtime = AGENTS_PATH.stat().st_mtime
+                if self._cache_mtimes.get(cache_key) == current_mtime:
+                    return self._cache[cache_key]
+        
         rule_files: List[RuleFile] = []
 
         # Siempre incluir AGENTS.md primero para guiar el flujo
@@ -67,6 +78,13 @@ class RuleLoader:
                             )
                         )
 
-        return RuleSet(stack="create", rules=rule_files)
+        result = RuleSet(rules=rule_files)
+        
+        # Cache result
+        if AGENTS_PATH.exists():
+            self._cache[cache_key] = result
+            self._cache_mtimes[cache_key] = AGENTS_PATH.stat().st_mtime
+        
+        return result
 
 
