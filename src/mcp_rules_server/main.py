@@ -275,35 +275,6 @@ class RulesMCPServer:
                 "template": template_name,
                 "flags": [{"name": f.name, "type": f.flag_type.value, "default": f.default_value, "required": f.required} for f in config.get_all_flags()]
             }
-        
-        @self.mcp.tool()
-        def build_template_command(template_name: str, project_name: str, output_path: str, **flags) -> Dict[str, Any]:
-            """Construir comando dotnet new con flags validados."""
-            from validate_template import get_template_config
-            
-            config = get_template_config(template_name)
-            if not config:
-                return {"error": f"Template not found", "available": ["st-api", "st-worker"]}
-            
-            params = {"name": project_name, "output": output_path, **flags}
-            is_valid, errors = config.validate_values(**params)
-            
-            if not is_valid:
-                return {"validation": False, "errors": errors}
-            
-            return {"command": config.build_command(**params), "validation": True}
-        
-        @self.mcp.tool()
-        def validate_template_flags(template_name: str, **flags) -> Dict[str, Any]:
-            """Validar flags para plantilla sin construir comando."""
-            from validate_template import get_template_config
-            
-            config = get_template_config(template_name)
-            if not config:
-                return {"valid": False, "errors": [f"Template not found"], "available": ["st-api", "st-worker"]}
-            
-            is_valid, errors = config.validate_values(**flags)
-            return {"valid": is_valid, "errors": errors}
 
         @self.mcp.tool()
         def generate_changelog_entry(commit_message: str, commit_type: str, version: str, is_release: bool = False, files_changed: Optional[List[str]] = None) -> Dict[str, Any]:
