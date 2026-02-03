@@ -2,11 +2,13 @@
 
 ## Arquitectura del Proyecto
 
-Este es un **MCP (Model Context Protocol) Server** que ayuda a generar commits con formato SemVer/conventional commits via HTTP+SSE. Componentes clave:
+Este es un **MCP (Model Context Protocol) Server** que ayuda a crear proyectos .NET (API/Worker) con plantillas Satrack via HTTP+SSE. Componentes clave:
 
-- **FastMCP Server** ([src/mcp_rules_server/main.py](src/mcp_rules_server/main.py)): Servidor principal con herramientas MCP para generación de creación de proyectos (agent_flow, validar, rules, bootstrap, detect_stack, report_validation)
-- **Stack Detector** ([src/mcp_rules_server/stack_detector.py](src/mcp_rules_server/stack_detector.py)): Detección de frameworks para contexto en reportes (Angular, React, Python-FastAPI, etc.)
-- **Rules Loader** ([src/mcp_rules_server/rules_loader.py](src/mcp_rules_server/rules_loader.py)): Carga reglas de creación de proyectos desde `rules/` (commit-scaffold.md, AGENTS.md)
+- **FastMCP Server** ([src/mcp_rules_server/main.py](src/mcp_rules_server/main.py)): Servidor principal con herramientas MCP para creación de proyectos (agent_flow, validar, rules, bootstrap, detect_stack, validate_project_name, validate_templates, create_project)
+- **Name Validator** ([src/mcp_rules_server/name_validator.py](src/mcp_rules_server/name_validator.py)): Validación de nombres en formato kebab-case (sin modificaciones automáticas)
+- **Template Validator** ([src/mcp_rules_server/template_validator.py](src/mcp_rules_server/template_validator.py)): Validación e instalación de plantillas Satrack desde Knowledge Center
+- **Stack Detector** ([src/mcp_rules_server/stack_detector.py](src/mcp_rules_server/stack_detector.py)): Detección de frameworks para contexto en reportes (Angular, React, Python-FastAPI, .NET, etc.)
+- **Rules Loader** ([src/mcp_rules_server/rules_loader.py](src/mcp_rules_server/rules_loader.py)): Carga reglas de creación de proyectos desde `rules/` (AGENTS.md, create-guidelines.md)
 - **Deployment K8s** ([k8s/mcp-server.yaml](k8s/mcp-server.yaml)): Deployment con initContainer que descomprime `rules.tar.gz` del ConfigMap a `/app/rules` (emptyDir)
 
 ## Workflow de Desarrollo
@@ -75,28 +77,68 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 ## Puntos de Integración
 
 - **ConfigMap K8s**: Las reglas se empaquetan en tar.gz y se montan vía initContainer (busybox) extrayendo a `/app/rules`
-- **VSCode Settings**: Configurar `mcpServers.mcp-scaffold-server` con transport SSE y url `http://localhost:8000`
+- **VSCode Settings**: Configurar `mcpServers.mcp-create-project` con transport SSE y url de producción
 - **FastMCP**: Usa `.tool()` decorator para exponer funciones como herramientas MCP vía SSE
-- **PostgreSQL**: Guarda reportes de scaffold generados con stack/versión detectados automáticamente
+- **PostgreSQL**: Guarda reportes de proyectos creados con stack/versión detectados automáticamente
 
 ## Herramientas MCP Disponibles
 
+### Flujo de Creación
 - `validar()` - Alias corto de agent_flow, retorna AGENTS.md
-- `agent_flow()` - **USAR PRIMERO** al generar scaffold
-- `bootstrap(root)` - Kickstart completo: detecta stack + carga reglas de scaffold + agentes
-- `rules(stack, root)` - Carga commit-guidelines.md y AGENTS.md
+- `agent_flow()` - **USAR PRIMERO** al crear proyectos - retorna flujo obligatorio
+- `bootstrap(root)` - Kickstart completo: detecta stack + carga reglas de creación + agentes
+
+### Validación
+- `validate_project_name(name)` - **OBLIGATORIO** - Valida nombre en formato kebab-case (sin modificar)
+- `validate_templates()` - **OBLIGATORIO al inicio** - Valida plantillas st-api/st-worker instaladas
+- `install_templates(dry_run)` - Instala/actualiza plantillas Satrack automáticamente
+- `get_naming_rules()` - Retorna reglas de nombrado de proyectos
+
+### Configuración y Contexto
+- `rules(stack, root)` - Carga AGENTS.md y create-guidelines.md por stack
 - `detect_stack(root)` - Detecta framework del proyecto (para contexto en reportes)
-- `report_validation()` - Registra commit generado con stack/versión
-- `identify(user, project)` - Registra usuario para métricas
+- `get_template_flags(template_name)` - Lista flags disponibles para st-api/st-worker
 - `vscode_agents()` - Detecta agentes VSCode configurados
 
-## Regla de Oro
+### Registro
+- `identify(user, project)` - Registra usuario para métricas (auto-detecta desde VSCode)
+- `create_project(...)` - **OBLIGATORIO post-creación** - Registra proyecto creado con detalles
 
-🚨 Al generar scaffold: **SIEMPRE** llama `agent_flow()` o `validar()` primero y sigue instrucciones de AGENTS.md antes de generar el mensaje de scaffold
+## Reglas de Oro
+
+### 1. Validación de Plantillas (SIEMPRE al inicio)
+🚨 **ANTES de cualquier creación**: Ejecutar `validate_templates()` automáticamente (sin pedir confirmación)
+- Si faltan plantillas o necesitan actualización: ejecutar `install_templates()` automáticamente
+- Knowledge Center: https://knowledgecentersatrack.z20.web.core.windows.net/kcs-satrack-templates/
+- Versión recomendada: **v0.4.2**
+
+### 2. Validación de Nombres (OBLIGATORIA)
+🚨 **Formato obligatorio kebab-case**: `my-api`, `payment-service`, `user-management-api`
+- Ejecutar `validate_project_name(name)` ANTES de crear
+- Si `is_valid: false`: **DETENER el proceso** y mostrar errores + sugerencias
+- **NUNCA modificar el nombre automáticamente** - el usuario debe corregirlo
+
+### 3. Flujo de Creación
+🚨 **SIEMPRE** llama `agent_flow()` o `validar()` primero y sigue instrucciones de AGENTS.md:
+1. Validar plantillas (automático)
+2. Validar nombre (obligatorio)
+3. Extraer parámetros del prompt único (nombre, tipo, ruta, flags)
+4. Usar defaults para flags no mencionados
+5. Crear carpeta destino ANTES de ejecutar comando
+6. Mostrar comando y pedir confirmación
+7. Ejecutar y registrar (identify + create_project automáticamente)
+
+### 4. Prompt Único (RECOMENDADO)
+Usuario puede dar todos los parámetros en un solo mensaje:
+```
+Crear API payment-service en ./projects, con dockerfile, sin tests
+```
+Extraer: nombre, tipo (api/worker), ruta, flags mencionados → usar defaults para el resto
 
 ## Detección de Stack/Versión
 
 El servidor detecta automáticamente el framework y su versión para incluirlo en los reportes:
+- **.NET**: Lee dotnet --version o plantilla utilizada
 - **Angular/React/Vue**: Lee package.json
 - **Python**: Lee requirements.txt o pyproject.toml
 - **Flutter**: Lee pubspec.yaml

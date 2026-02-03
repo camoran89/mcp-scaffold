@@ -1,51 +1,119 @@
 # Creación Proyectos .NET (API/Worker)
 
-## Validación plantillas
-Antes de crear: `dotnet new list | findstr Satrack` (repo: https://satrack-ts@dev.azure.com/satrack-ts/DevTools/_git/satrack-templates)
+## Validación Inicial (OBLIGATORIA antes de crear)
 
-## Flujo
+**PASO 0: Validar plantillas instaladas**
 
-**Pregunta 1:** ¿Configurar repo Git? (Sí/No) → espera respuesta
+Ejecutar automáticamente (SIN pedir confirmación):
+```
+@mcp validate_templates
+```
 
-### Con Git (Sí):
-1. URL repo → extrae nombre proyecto de URL (ej: `mi-api.git` → `mi-api`)
-2. Rama → guarda
-3. ¿API o Worker? → espera respuesta
-4. Ruta salida → espera respuesta → crea carpeta `<ruta>/<nombre_proyecto>` ANTES de ejecutar comando
+- Si faltan plantillas o necesitan actualización: mostrar comandos e instalar/actualizar automáticamente
+- Si hay error de instalación: informar al usuario y detener proceso
+- Si todo está OK: continuar con la creación
 
-**5. Preguntar FLAGS una por una (esperar respuesta en cada una):**
+## Flujo de Creación
 
-**Si es API:**
-- ¿Incluir README? (default: true) → `--readme true/false`
-- ¿Incluir Dockerfile? (default: true) → `--dockerfile true/false`
-- ¿Incluir Azure Pipelines? (default: true) → `--azure-pipelines true/false`
-- ¿Incluir Healthcheck? (default: true) → `--healthcheck true/false`
-- ¿Incluir Tests? (default: true) → `--tests true/false`
-- ¿Incluir código Demo? (default: false) → `--demo true/false`
-- Nombre imagen Docker (opcional) → `--image-name "<nombre>"`
-- Nombre contacto (opcional) → `--contact-name "<nombre>"`
-- Email contacto (opcional) → `--contact-mail "<email>"`
+### Opción 1: Prompt Único (RECOMENDADO)
 
-**Si es Worker:**
-- ¿Incluir README? (default: true) → `--readme true/false`
-- ¿Incluir Dockerfile? (default: true) → `--dockerfile true/false`
-- ¿Incluir Azure Pipelines? (default: true) → `--azure-pipelines true/false`
-- ¿Habilitar Kafka? (default: false) → `--enable-kafka true/false`
-- ¿Incluir código Demo? (default: false) → `--demo true/false`
-- Nombre imagen Docker (opcional) → `--image-name "<nombre>"`
+El usuario puede proporcionar todos los parámetros en un solo mensaje. Ejemplo:
 
-6. Construir comando: `dotnet new st-api -n <nombre> -o <ruta>/<nombre> [flags]`
-7. Mostrar comando completo → confirmar con usuario ANTES de ejecutar
-8. Ejecutar → abrir VSCode → git init/push
+```
+Crear API llamada payment-service, con Git, en ./projects, 
+con Dockerfile, sin tests, con demo
+```
 
-### Sin Git (No):
-1. Nombre proyecto → espera respuesta
+**Parámetros que puedes extraer del prompt:**
+- **Nombre del proyecto**: Validar con `@mcp validate_project_name name="<nombre>"`
+  - Si no cumple formato kebab-case: DETENER y pedir corrección (NO modificar el nombre)
+- **Tipo**: api o worker (buscar palabras clave: "api", "worker", "service")
+- **Git**: si menciona "git", "repo", "repositorio" → configurar Git
+  - Si menciona URL → extraer nombre y rama
+  - Si no → preguntar solo URL y rama
+- **Ruta salida**: buscar rutas mencionadas (./path, C:\path, etc.)
+  - Si no se menciona → usar `./` por defecto
+- **Flags opcionales**: buscar menciones de:
+  - dockerfile, docker → `--dockerfile true`
+  - sin dockerfile, no docker → `--dockerfile false`
+  - tests, pruebas → `--tests true`
+  - sin tests, no tests → `--tests false`
+  - demo, ejemplo → `--demo true`
+  - pipelines, azure → `--azure-pipelines true`
+  - kafka (solo worker) → `--enable-kafka true`
+  - healthcheck (solo api) → `--healthcheck true`
+
+**Si falta información crítica** (solo nombre o tipo):
+- Pedir ÚNICAMENTE los datos faltantes críticos
+- Usar defaults para flags opcionales (según create-guidelines.md)
+
+**Flujo del prompt único:**
+1. Validar nombre con `@mcp validate_project_name`
+2. Si nombre inválido: INFORMAR errores y DETENER (no continuar hasta que corrija)
+3. Extraer todos los parámetros posibles del mensaje
+4. Si falta nombre o tipo: preguntar SOLO esos datos
+5. Construir comando completo con flags extraídos o defaults
+6. Crear carpeta destino: `<ruta>/<nombre_proyecto>`
+7. Mostrar comando completo
+8. Pedir confirmación para ejecutar
+9. Ejecutar y post-procesar (ver sección Post-creación)
+
+### Opción 2: Flujo Interactivo (si el usuario no proporciona info suficiente)
+
+Solo usar si el usuario dice "crear proyecto" sin más detalles.
+
+**Con Git:**
+1. Nombre proyecto → validar con `@mcp validate_project_name` → si inválido: DETENER
 2. ¿API o Worker? → espera respuesta
-3. Ruta salida → espera respuesta → crea carpeta `<ruta>/<nombre_proyecto>` ANTES de ejecutar comando
-4. **Preguntar TODAS las FLAGS igual que arriba** (ver lista según API o Worker)
-5. Construir comando: `dotnet new st-api -n <nombre> -o <ruta>/<nombre> [flags]`
-6. Mostrar comando completo → confirmar con usuario ANTES de ejecutar
-7. Ejecutar → abrir VSCode (NO git)
+3. URL repo → extrae nombre como verificación
+4. Rama → guarda
+5. Ruta salida → usa default si no se proporciona
+6. Flags: usar DEFAULTS (no preguntar a menos que usuario mencione específicamente)
+7. Construir comando → confirmar → ejecutar
+
+**Sin Git:**
+1. Nombre proyecto → validar con `@mcp validate_project_name` → si inválido: DETENER
+2. ¿API o Worker? → espera respuesta
+3. Ruta salida → usa default si no se proporciona
+4. Flags: usar DEFAULTS (no preguntar a menos que usuario mencione específicamente)
+5. Construir comando → confirmar → ejecutar
+
+## Defaults para Flags
+
+**API (st-api):**
+- `--readme true` (incluir README)
+- `--dockerfile true` (incluir Dockerfile)
+- `--azure-pipelines true` (incluir Azure Pipelines)
+- `--healthcheck true` (incluir healthcheck)
+- `--tests true` (incluir tests)
+- `--demo false` (sin código demo)
+
+**Worker (st-worker):**
+- `--readme true` (incluir README)
+- `--dockerfile true` (incluir Dockerfile)
+- `--azure-pipelines true` (incluir Azure Pipelines)
+- `--enable-kafka false` (sin Kafka)
+- `--demo false` (sin código demo)
+
+**Flags opcionales (solo si usuario los menciona):**
+- `--image-name "<nombre>"` (nombre imagen Docker)
+- `--contact-name "<nombre>"` (nombre contacto)
+- `--contact-mail "<email>"` (email contacto - solo API)
+
+## Validación de Nombres
+
+**CRÍTICO**: El nombre del proyecto DEBE seguir formato kebab-case:
+- ✅ Válido: `my-api`, `payment-service`, `user-management-api`
+- ❌ Inválido: `My_Api`, `MyApi`, `my_api`, `myApi`
+
+**Proceso de validación:**
+1. Llamar `@mcp validate_project_name name="<nombre>"`
+2. Si `is_valid: false`:
+   - Mostrar errores encontrados
+   - Mostrar sugerencias de corrección
+   - **DETENER el proceso** hasta que el usuario proporcione un nombre válido
+   - NO modificar ni corregir el nombre automáticamente
+3. Si `is_valid: true`: continuar con la creación
 
 ## Post-creación
 Ejecutar automáticamente SIN confirmación:
