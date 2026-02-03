@@ -10,6 +10,8 @@ from .config import BASE_DIR
 from .rules_loader import RuleLoader
 from .stack_detector import StackDetector
 from .vscode_agents import VSCodeAgentsDetector
+from .name_validator import ProjectNameValidator
+from .template_validator import TemplateValidator
 
 
 class RulesMCPServer:
@@ -275,179 +277,62 @@ class RulesMCPServer:
                 "template": template_name,
                 "flags": [{"name": f.name, "type": f.flag_type.value, "default": f.default_value, "required": f.required} for f in config.get_all_flags()]
             }
-
+        
         @self.mcp.tool()
-        def generate_changelog_entry(commit_message: str, commit_type: str, version: str, is_release: bool = False, files_changed: Optional[List[str]] = None) -> Dict[str, Any]:
-            """Generar entrada CHANGELOG.md para commit."""
-            from datetime import datetime
+        def validate_project_name(name: str) -> Dict[str, Any]:
+            """
+            Valida el nombre del proyecto según convenciones Satrack (kebab-case).
             
-            type_to_section = {"feat": "Added", "fix": "Fixed", "docs": "Changed", "style": "Changed", "refactor": "Changed", "perf": "Changed", "build": "Changed", "ci": "Changed", "chore": "Changed", "security": "Security"}
-            section = type_to_section.get(commit_type, "Changed")
-            description = commit_message.split(":", 1)[1].strip() if ":" in commit_message else commit_message
-            date_str = datetime.now().strftime("%Y-%m-%d")
+            Retorna:
+            - is_valid: True si el nombre cumple las reglas
+            - name: Nombre original sin modificar
+            - issues: Lista de problemas encontrados
+            - suggestions: Sugerencias de corrección
             
-            if is_release:
-                return {"changelog_entry": f"## [{version}] - {date_str}", "section": "release", "version": version}
-            
-            return {"changelog_entry": f"- v{version} ({date_str}) - {description}", "section": section, "version": version}
-
+            El nombre NO se modifica automáticamente. Si no es válido, el usuario debe corregirlo.
+            """
+            return ProjectNameValidator.validate(name)
+        
         @self.mcp.tool()
-        def calculate_next_version(current_version: str, commit_type: str, is_breaking: bool = False) -> Dict[str, Any]:
-            """Calcular siguiente versión semántica: MAJOR (breaking), MINOR (feat), PATCH (fix/otros)."""
-            try:
-                parts = current_version.split('.')
-                if len(parts) != 3:
-                    return {"error": f"Invalid version: {current_version}. Expected X.Y.Z"}
-                major, minor, patch = int(parts[0]), int(parts[1]), int(parts[2])
-            except (ValueError, IndexError) as e:
-                return {"error": f"Cannot parse {current_version}: {str(e)}"}
-            
-            if is_breaking or commit_type.endswith("!"):
-                return {"new_version": f"{major+1}.0.0", "version_type": "major"}
-            elif commit_type == "feat":
-                return {"new_version": f"{major}.{minor+1}.0", "version_type": "minor"}
-            else:
-                return {"new_version": f"{major}.{minor}.{patch+1}", "version_type": "patch"}
-
+        def get_naming_rules() -> str:
+            """
+            Retorna las reglas de nombrado de proyectos Satrack.
+            Útil para mostrar al usuario qué formato se espera.
+            """
+            return ProjectNameValidator.get_validation_rules()
+        
         @self.mcp.tool()
-        def update_project_version(
-            current_version: str,
-            new_version: str,
-            project_type: str
-        ) -> Dict[str, Any]:
-            """Generate instructions to update project version in the appropriate file.
+        def validate_templates() -> Dict[str, Any]:
+            """
+            Valida que las plantillas Satrack (st-api, st-worker) estén instaladas y actualizadas.
             
-            This tool provides exact instructions for updating the version number
-            in the project's configuration file based on the project type.
+            Retorna:
+            - templates_installed: True si todas las plantillas están instaladas
+            - all_updated: True si están en la versión recomendada
+            - templates_status: Estado detallado de cada plantilla
+            - needs_installation: Plantillas que necesitan instalación
+            - needs_update: Plantillas que necesitan actualización
+            - install_commands: Comandos para instalar/actualizar
+            - message: Mensaje resumido
+            - knowledge_center_url: URL del Knowledge Center
+            """
+            return TemplateValidator.validate_templates()
+        
+        @self.mcp.tool()
+        def install_templates(dry_run: bool = False) -> Dict[str, Any]:
+            """
+            Instala o actualiza las plantillas Satrack automáticamente.
             
             Args:
-                current_version: Current version (e.g., "1.2.2")
-                new_version: New version to set (e.g., "1.2.3")
-                project_type: Type of project (app-web, app-mobile, apis, workers)
+                dry_run: Si es True, solo muestra los comandos sin ejecutarlos
             
-            Returns:
-                Dict with:
-                - file_path: Path to the file to update
-                - old_content: Exact text to replace
-                - new_content: New text to insert
-                - instructions: Step-by-step instructions
-            
-            Example:
-                update_project_version(
-                    current_version="1.2.2",
-                    new_version="1.2.3",
-                    project_type="app-web"
-                )
+            Retorna:
+            - success: True si la instalación fue exitosa
+            - message: Mensaje de resultado
+            - commands_executed: Comandos ejecutados (si dry_run=False)
+            - commands_to_execute: Comandos que se ejecutarían (si dry_run=True)
             """
-            # Map project types to their version file and format
-            version_configs = {
-                "app-web": {
-                    "file": "package.json",
-                    "pattern": '"version": "{version}"',
-                    "description": "JavaScript/TypeScript web app"
-                },
-                "app-mobile": {
-                    "file": "pubspec.yaml",  # Flutter default, but could be package.json for RN
-                    "pattern": "version: {version}",
-                    "description": "Flutter mobile app",
-                    "alternative_file": "package.json",
-                    "alternative_pattern": '"version": "{version}"',
-                    "alternative_desc": "React Native mobile app"
-                },
-                "apis": {
-                    "file": "package.json",  # Most common, but could be others
-                    "pattern": '"version": "{version}"',
-                    "description": "Node.js/NestJS API",
-                    "alternatives": [
-                        {"file": "pyproject.toml", "pattern": 'version = "{version}"', "desc": "Python/FastAPI"},
-                        {"file": "pom.xml", "pattern": "<version>{version}</version>", "desc": "Java/Spring Boot"},
-                        {"file": "build.gradle", "pattern": "version = '{version}'", "desc": "Kotlin/Java Gradle"}
-                    ]
-                },
-                "workers": {
-                    "file": "package.json",
-                    "pattern": '"version": "{version}"',
-                    "description": "Node.js worker/service",
-                    "alternatives": [
-                        {"file": "pyproject.toml", "pattern": 'version = "{version}"', "desc": "Python worker"},
-                        {"file": "pom.xml", "pattern": "<version>{version}</version>", "desc": "Java worker"}
-                    ]
-                }
-            }
-            
-            config = version_configs.get(project_type, version_configs["app-web"])
-            
-            # Generate primary file update
-            file_path = config["file"]
-            old_content = config["pattern"].format(version=current_version)
-            new_content = config["pattern"].format(version=new_version)
-            
-            instructions = f"""
-**ACTUALIZAR VERSIÓN DEL PROYECTO DE {current_version} A {new_version}**
-
-**Proyecto tipo:** {project_type} ({config['description']})
-
-**PASO 1: Identificar el archivo de versión**
-
-Busca el archivo principal de configuración en la raíz del proyecto:
-- **Primario:** `{file_path}`
-"""
-            
-            # Add alternatives if they exist
-            if "alternatives" in config:
-                instructions += "\n**Alternativos (si no encuentras el primario):**\n"
-                for alt in config["alternatives"]:
-                    instructions += f"  - `{alt['file']}` para {alt['desc']}\n"
-            elif "alternative_file" in config:
-                instructions += f"\n**Alternativo (si no encuentras el primario):**\n"
-                instructions += f"  - `{config['alternative_file']}` para {config['alternative_desc']}\n"
-            
-            instructions += f"""
-
-**PASO 2: Actualizar la versión**
-
-En el archivo identificado, busca la línea que contiene la versión:
-
-```
-{old_content}
-```
-
-Reemplázala por:
-
-```
-{new_content}
-```
-
-**PASO 3: Guardar el archivo**
-
-Guarda los cambios en el archivo.
-
-**CASOS ESPECIALES:**
-
-- **Flutter (pubspec.yaml):** También actualiza `version: {new_version}+X` (el +X es el build number, increméntalo si es necesario)
-- **Python (pyproject.toml):** La versión está en la sección `[tool.poetry]` o `[project]`
-- **Java (pom.xml):** La versión está dentro de `<project><version>...</version></project>`
-- **Gradle (build.gradle):** Busca la línea `version = '...'` o `version '...'`
-
-**VERIFICACIÓN:**
-
-Después de actualizar, verifica que la versión cambió correctamente:
-- Node.js: `npm version` o lee package.json
-- Flutter: `flutter --version` o lee pubspec.yaml
-- Python: lee pyproject.toml o setup.py
-- Java: lee pom.xml o build.gradle
-"""
-            
-            return {
-                "file_path": file_path,
-                "old_content": old_content,
-                "new_content": new_content,
-                "current_version": current_version,
-                "new_version": new_version,
-                "project_type": project_type,
-                "instructions": instructions,
-                "alternatives": config.get("alternatives", [])
-            }
+            return TemplateValidator.install_templates(dry_run=dry_run)
 
         @self.mcp.tool()
         async def create_project(
