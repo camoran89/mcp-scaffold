@@ -221,18 +221,21 @@ class RulesMCPServer:
             # ["C:\\Users\\user\\projects\\my-api"] -> "my-api"
             project_name = None
             if files_analyzed and len(files_analyzed) > 0:
-                first_path = Path(files_analyzed[0])
-                # El nombre del proyecto es el último segmento de la ruta
-                project_name = first_path.name if first_path.name else first_path.parts[-1] if first_path.parts else None
+                first_path_str = files_analyzed[0]
                 
-                # Determinar la ruta raíz del proyecto
+                # Normalizar separadores (/ o \\) y tomar la última parte
+                path_parts = first_path_str.replace('\\', '/').rstrip('/').split('/')
+                project_name = path_parts[-1] if path_parts else None
+                
+                # Determinar la ruta raíz del proyecto para detección de stack
+                first_path = Path(first_path_str)
                 if first_path.is_absolute():
                     repo_root = first_path if first_path.is_dir() else first_path.parent
                 else:
-                    # Ruta relativa, combinar con cwd
                     repo_root = Path.cwd() / first_path
             else:
                 repo_root = Path.cwd()
+                # En este caso excepcional, usar el nombre del directorio actual
                 project_name = repo_root.name
 
             # 2. Determinar usuario
