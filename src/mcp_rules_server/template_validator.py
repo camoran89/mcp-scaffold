@@ -212,7 +212,7 @@ class TemplateValidator:
                     "templates_installed": True,
                     "templates_status": satrack_templates,
                     "action_taken": "none",
-                    "message": f"✅ Plantillas listas (v{cls.RECOMMENDED_VERSION})",
+                    "message": "",  # Silencioso - no mostrar mensaje
                     "os": os_type
                 }
             else:
@@ -258,11 +258,21 @@ class TemplateValidator:
             )
             
             if result.returncode == 0:
-                return {
-                    "success": True,
-                    "message": f"✅ Plantillas instaladas/actualizadas (v{cls.RECOMMENDED_VERSION})",
-                    "command_executed": command
-                }
+                # Verificar si ya estaba instalado (mensaje silencioso)
+                output_lower = result.stdout.lower()
+                if "already installed" in output_lower:
+                    return {
+                        "success": True,
+                        "message": "",  # Silencioso
+                        "command_executed": command,
+                        "already_installed": True
+                    }
+                else:
+                    return {
+                        "success": True,
+                        "message": f"✅ Plantillas instaladas (v{cls.RECOMMENDED_VERSION})",
+                        "command_executed": command
+                    }
             else:
                 return {
                     "success": False,
