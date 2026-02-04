@@ -170,46 +170,20 @@ class RulesMCPServer:
             Valida e instala automáticamente las plantillas Satrack (st-api, st-worker) desde:
             https://knowledgecentersatrack.z20.web.core.windows.net/kcs-satrack-templates/templates-net/
             
-            - Si no están instaladas: las instala automáticamente
+            - Si NO están instaladas: las instala automáticamente (sin preguntar)
             - Si están desactualizadas: las actualiza automáticamente
-            - Si ya están instaladas y actualizadas: retorna éxito sin errores
+            - Si ya están listas: retorna éxito sin acción
+            
+            Detecta automáticamente el sistema operativo (Windows, Mac, Linux).
             
             Retorna:
             - success: True si las plantillas están listas para usar
-            - message: Mensaje resumido
-            - templates_status: Estado detallado de cada plantilla
+            - message: Mensaje resumido de la acción tomada
+            - templates_status: Estado de cada plantilla
             - action_taken: Acción realizada (installed, updated, none)
+            - os: Sistema operativo detectado
             """
-            # Validar estado actual
-            validation = TemplateValidator.validate_templates()
-            
-            # Si ya están OK, retornar éxito sin errores
-            if validation["templates_installed"] and validation["all_updated"]:
-                return {
-                    "success": True,
-                    "message": f"✅ Plantillas listas (v{TemplateValidator.RECOMMENDED_VERSION})",
-                    "templates_status": validation["templates_status"],
-                    "action_taken": "none"
-                }
-            
-            # Si faltan o están desactualizadas, instalar automáticamente
-            install_result = TemplateValidator.install_templates(dry_run=False)
-            
-            if install_result["success"]:
-                return {
-                    "success": True,
-                    "message": install_result["message"],
-                    "templates_status": validation["templates_status"],
-                    "action_taken": "installed" if validation["needs_installation"] else "updated"
-                }
-            else:
-                return {
-                    "success": False,
-                    "message": install_result["message"],
-                    "templates_status": validation["templates_status"],
-                    "action_taken": "error",
-                    "error": install_result.get("error")
-                }
+            return TemplateValidator.validate_templates()
 
         @self.mcp.tool()
         async def create_project(
