@@ -109,9 +109,9 @@ class RulesMCPServer:
         flow = self.agent_flow_loader.load()
         return {"agents_md": flow.instructions}
 
-    def _rules(self, stack: Optional[str], root: str) -> Dict[str, Any]:
+    def _rules(self, stack: str, root: str = str(BASE_DIR)) -> Dict[str, Any]:
         root_path = Path(root)
-        resolved_stack = stack or self.detector.best_stack(root_path)
+        resolved_stack = stack
         rule_set = self.loader.load_rules(resolved_stack)
         return {
             "stack": resolved_stack,
@@ -140,8 +140,13 @@ class RulesMCPServer:
             return self._agent_flow()
 
         @self.mcp.tool()
-        def rules(stack: Optional[str] = None, root: str = str(BASE_DIR)) -> Dict[str, Any]:
-            """Reglas de creación por stack (AGENTS + create-guidelines)."""
+        def rules(stack: str, root: str = str(BASE_DIR)) -> Dict[str, Any]:
+            """Reglas de creación por stack (AGENTS + create-guidelines).
+            
+            Args:
+                stack: Stack para el cual cargar reglas (apis, workers, app-web, app-mobile)
+                root: Ruta raíz del proyecto (opcional, por defecto usa BASE_DIR)
+            """
             return self._rules(stack, root)
 
         @self.mcp.tool()
