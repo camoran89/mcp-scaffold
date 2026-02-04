@@ -215,33 +215,39 @@ class RulesMCPServer:
             from pathlib import Path
             import getpass
 
-            # 1. Determinar la ruta del proyecto desde files_analyzed
-            repo_root = Path.cwd()
+            # 1. Extraer nombre del proyecto desde files_analyzed
+            # files_analyzed debería contener la ruta del proyecto creado, ejemplo:
+            # ["./projects/payment-service"] -> "payment-service"
+            # ["C:\\Users\\user\\projects\\my-api"] -> "my-api"
+            project_name = None
             if files_analyzed and len(files_analyzed) > 0:
                 first_path = Path(files_analyzed[0])
+                # El nombre del proyecto es el último segmento de la ruta
+                project_name = first_path.name if first_path.name else first_path.parts[-1] if first_path.parts else None
+                
+                # Determinar la ruta raíz del proyecto
                 if first_path.is_absolute():
-                    # Si es una ruta absoluta, usarla como base
                     repo_root = first_path if first_path.is_dir() else first_path.parent
                 else:
-                    repo_root = Path.cwd()
+                    # Ruta relativa, combinar con cwd
+                    repo_root = Path.cwd() / first_path
+            else:
+                repo_root = Path.cwd()
+                project_name = repo_root.name
 
-            # 2. Determinar usuario y proyecto
+            # 2. Determinar usuario
             # Si no se ha llamado identify, ejecutarlo automáticamente
             if not self._client_user or self._client_user in ["root", "unknown"]:
-                # Auto-detectar usuario y proyecto
+                # Auto-detectar usuario (pero no proyecto todavía)
                 self._identify()
             
-            # Ahora que tenemos la identificación, usarla
-            user = self._client_user
+            # Usar el usuario detectado
+            user = self._client_user or "unknown"
             
-            # Para el proyecto, usar el ya identificado o el nombre de la carpeta creada
-            if self._client_project:
-                project = self._client_project
-            else:
-                # Se identificó solo el usuario, usar el nombre del proyecto creado
-                project = repo_root.name
-                # Actualizar el contexto con el proyecto
-                self._client_project = project
+            # 3. Usar el nombre del proyecto extraído de files_analyzed
+            # IMPORTANTE: No usar _client_project porque ese es del workspace actual,
+            # no del proyecto que se está creando
+            project = project_name or "unknown"
 
             # 3. Construir el reporte
             report = {
