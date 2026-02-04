@@ -28,9 +28,6 @@ con Dockerfile, sin tests, con demo
 - **Nombre del proyecto**: Validar con `@mcp validate_project_name name="<nombre>"`
   - Si no cumple formato kebab-case: DETENER y pedir corrección (NO modificar el nombre)
 - **Tipo**: api o worker (buscar palabras clave: "api", "worker", "service")
-- **Git**: si menciona "git", "repo", "repositorio" → configurar Git
-  - Si menciona URL → extraer nombre y rama
-  - Si no → preguntar solo URL y rama
 - **Ruta salida**: buscar rutas mencionadas (./path, C:\path, etc.)
   - Si no se menciona → usar `./` por defecto
 - **Flags opcionales**: buscar menciones de:
@@ -62,16 +59,7 @@ con Dockerfile, sin tests, con demo
 
 Solo usar si el usuario dice "crear proyecto" sin más detalles.
 
-**Con Git:**
-1. Nombre proyecto → validar con `@mcp validate_project_name` → si inválido: DETENER
-2. ¿API o Worker? → espera respuesta
-3. URL repo → extrae nombre como verificación
-4. Rama → guarda
-5. Ruta salida → usa default si no se proporciona
-6. Flags: usar DEFAULTS (no preguntar a menos que usuario mencione específicamente)
-7. Construir comando → confirmar → ejecutar
-
-**Sin Git:**
+**Pasos:**
 1. Nombre proyecto → validar con `@mcp validate_project_name` → si inválido: DETENER
 2. ¿API o Worker? → espera respuesta
 3. Ruta salida → usa default si no se proporciona
@@ -127,8 +115,6 @@ Ejecutar automáticamente SIN confirmación:
 6. **Después de ejecutar el comando exitosamente:**
    
    a. **Abre el proyecto en VSCode:** `code "<ruta_completa_del_proyecto>"`
-   
-   b. **NO ejecutes comandos git** (el usuario no configuró repositorio).
 
 ### Notas comunes a ambos flujos
 
