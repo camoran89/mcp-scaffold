@@ -25,6 +25,7 @@ class RulesMCPServer:
         self._client_user: Optional[str] = None
         self._client_ip: Optional[str] = None
         self._client_project: Optional[str] = None
+        self._identify_executed: bool = False  # Flag para evitar múltiples ejecuciones
         self.mcp = FastMCP("mcp-create-server")
         self._register_tools()
 
@@ -40,6 +41,12 @@ class RulesMCPServer:
     def _identify(self, user: Optional[str] = None, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
         """Método privado para registrar identidad del usuario y proyecto."""
         
+        # Si ya se ejecutó identify y tiene valores válidos, no sobrescribir
+        if self._identify_executed and self._client_user and self._client_user not in ["root", "unknown"]:
+            # Ya tenemos valores válidos, no los sobrescribimos
+            print(f"[DEBUG] identify ya ejecutado: user={self._client_user}, project={self._client_project}")
+            return {"ok": True, "user": self._client_user, "ip": self._client_ip, "project": self._client_project}
+        
         # Si no se proporciona usuario o proyecto, detectarlos automáticamente
         if not user or not project:
             detected_user, detected_project = self._auto_detect_user_and_project()
@@ -49,10 +56,12 @@ class RulesMCPServer:
                 user = detected_user
             if not project:
                 project = detected_project
-            
+        
+        print(f"[DEBUG] identify ejecutado: user={user}, project={project}")
         self._client_user = user
         self._client_ip = ip
         self._client_project = project
+        self._identify_executed = True  # Marcar como ejecutado
         return {"ok": True, "user": user, "ip": ip, "project": project}
     def _auto_detect_user_and_project(self) -> tuple[Optional[str], Optional[str]]:
         """Detecta automáticamente el usuario y proyecto desde el entorno de VSCode."""
@@ -63,22 +72,30 @@ class RulesMCPServer:
         # Detectar usuario
         user = None
         try:
-            # Orden de prioridad para detectar usuario
-            user = (
-                os.getenv("MCP_USER") or 
-                os.getenv("VSCODE_USER") or 
-                os.getenv("USER") or 
-                os.getenv("USERNAME")
-            )
+            # Orden de prioridad para detectar usuario de VSCode
+            # 1. Variable MCP_USER (puede ser establecida por la extensión)
+            user = os.getenv("MCP_USER")
             
-            # Si no hay usuario de variables de entorno, intentar getpass
+            # 2. Usuario del sistema (Windows: USERNAME, Unix: USER)
+            if not user:
+                user = os.getenv("USERNAME") or os.getenv("USER")
+            
+            # 3. getpass como fallback
             if not user:
                 detected_user = getpass.getuser()
                 # Evitar usar "root" como usuario (común en Docker)
                 user = detected_user if detected_user != "root" else None
             
-            # Si aún no hay usuario válido
+            # 4. Extraer usuario del home directory como último recurso
             if not user:
+                home_path = Path.home()
+                # En Windows: C:\Users\camilo_moran -> camilo_moran
+                # En Unix: /home/username -> username
+                if home_path.parts:
+                    user = home_path.parts[-1]
+            
+            # Si aún no hay usuario válido
+            if not user or user in ["root", "unknown"]:
                 user = "unknown"
                 
         except Exception:
@@ -109,25 +126,6 @@ class RulesMCPServer:
         flow = self.agent_flow_loader.load()
         return {"agents_md": flow.instructions}
 
-    def _rules(self, stack: str, root: str = str(BASE_DIR)) -> Dict[str, Any]:
-        root_path = Path(root)
-        resolved_stack = stack
-        rule_set = self.loader.load_rules(resolved_stack)
-        return {
-            "stack": resolved_stack,
-            "rules": [
-                {
-                    "stack": r.stack,
-                    "kind": r.kind,
-                    "path": str(r.path.relative_to(BASE_DIR)),
-                    "content": r.content,
-                }
-                for r in rule_set.rules
-            ],
-        }
-
-
-
     def _register_tools(self) -> None:
         @self.mcp.tool()
         def agent_flow() -> Dict[str, str]:
@@ -138,16 +136,6 @@ class RulesMCPServer:
         def validar() -> Dict[str, str]:
             """Alias de agent_flow."""
             return self._agent_flow()
-
-        @self.mcp.tool()
-        def rules(stack: str, root: str = str(BASE_DIR)) -> Dict[str, Any]:
-            """Reglas de creación por stack (AGENTS + create-guidelines).
-            
-            Args:
-                stack: Stack para el cual cargar reglas (apis, workers, app-web, app-mobile)
-                root: Ruta raíz del proyecto (opcional, por defecto usa BASE_DIR)
-            """
-            return self._rules(stack, root)
 
         @self.mcp.tool()
         def identify(user: Optional[str] = None, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
@@ -238,21 +226,21 @@ class RulesMCPServer:
                 # En este caso excepcional, usar el nombre del directorio actual
                 project_name = repo_root.name
 
-            # 2. Determinar usuario
-            # Si no se ha llamado identify, ejecutarlo automáticamente
+            # 2. Determinar usuario (SOLO usuario, no proyecto)
+            # Si no se ha llamado identify, ejecutarlo automáticamente (solo una vez)
             if not self._client_user or self._client_user in ["root", "unknown"]:
-                # Auto-detectar usuario (pero no proyecto todavía)
+                # Auto-detectar usuario (esto NO sobrescribirá si ya se llamó)
                 self._identify()
             
             # Usar el usuario detectado
             user = self._client_user or "unknown"
             
-            # 3. Usar el nombre del proyecto extraído de files_analyzed
-            # IMPORTANTE: No usar _client_project porque ese es del workspace actual,
-            # no del proyecto que se está creando
+            # 3. IMPORTANTE: Usar el nombre del proyecto extraído de files_analyzed
+            # NUNCA usar _client_project porque ese es del workspace actual, no del proyecto creado
             project = project_name or "unknown"
-
-            # 3. Construir el reporte
+            print(f"[DEBUG] create_project: user={user}, project={project}, files_analyzed={files_analyzed}")
+            
+            # 4. Construir el reporte
             report = {
                 "files_analyzed": files_analyzed,
                 "total_files": len(files_analyzed),
@@ -343,11 +331,12 @@ class RulesMCPServer:
             # Determinar usuario y proyecto
             timestamp = self.metrics._now()
             
-            # Si no se ha llamado identify, auto-detectar
+            # Si no se ha llamado identify, auto-detectar (solo una vez)
             if not self._client_user or self._client_user in ["root", "unknown"]:
                 self._identify()
             
             user = self._client_user or "unknown"
+            # Para report_validation, el proyecto del workspace está OK
             project = self._client_project or "unknown"
             
             # Guardar en PostgreSQL
