@@ -63,22 +63,30 @@ class RulesMCPServer:
         # Detectar usuario
         user = None
         try:
-            # Orden de prioridad para detectar usuario
-            user = (
-                os.getenv("MCP_USER") or 
-                os.getenv("VSCODE_USER") or 
-                os.getenv("USER") or 
-                os.getenv("USERNAME")
-            )
+            # Orden de prioridad para detectar usuario de VSCode
+            # 1. Variable MCP_USER (puede ser establecida por la extensión)
+            user = os.getenv("MCP_USER")
             
-            # Si no hay usuario de variables de entorno, intentar getpass
+            # 2. Usuario del sistema (Windows: USERNAME, Unix: USER)
+            if not user:
+                user = os.getenv("USERNAME") or os.getenv("USER")
+            
+            # 3. getpass como fallback
             if not user:
                 detected_user = getpass.getuser()
                 # Evitar usar "root" como usuario (común en Docker)
                 user = detected_user if detected_user != "root" else None
             
-            # Si aún no hay usuario válido
+            # 4. Extraer usuario del home directory como último recurso
             if not user:
+                home_path = Path.home()
+                # En Windows: C:\Users\camilo_moran -> camilo_moran
+                # En Unix: /home/username -> username
+                if home_path.parts:
+                    user = home_path.parts[-1]
+            
+            # Si aún no hay usuario válido
+            if not user or user in ["root", "unknown"]:
                 user = "unknown"
                 
         except Exception:
