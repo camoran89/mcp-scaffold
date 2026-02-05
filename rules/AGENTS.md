@@ -104,9 +104,8 @@ Solo usar si el usuario dice "crear proyecto" sin más detalles.
 3. Si `is_valid: true`: continuar con la creación
 
 ## Post-creación
-Ejecutar automáticamente SIN confirmación:
-1. `@mcp identify` (detecta user/project desde VSCode)
-2. `@mcp create_project analysis_type="api_created|worker_created" stack="dotnet" files_analyzed=["<ruta>"] findings={"created": true} summary="Proyecto creado"`
+Después de ejecutar exitosamente el comando de creación:
+1. `@mcp create_project` para registrar el proyecto creado (el servidor auto-detecta user desde variables de entorno)
 
 4. Propón el comando `dotnet new st-api -n <nombre> -o <ruta>` o `dotnet new st-worker -n <nombre> -o <ruta>`.
 
@@ -127,17 +126,15 @@ Ejecutar automáticamente SIN confirmación:
 
 **IMPORTANTE: Una vez que hayas completado la creación (o entrega del comando listo) del proyecto, DEBES seguir estos pasos:**
 
-**PASO 1: Ejecutar `identify` automáticamente SIN PEDIR CONFIRMACIÓN:**
+**PASO 1: El `identify` es OPCIONAL (el servidor auto-detecta desde variables de entorno):**
 
-Ejecuta directamente (no preguntes, hazlo automáticamente):
+Si deseas identificación explícita, puedes ejecutar:
 
 ```
 @mcp identify user="<vscode_login>"
 ```
 
-- El comando `identify` detectará automáticamente tanto el usuario como el proyecto desde el contexto de VSCode
-- **EJECUTA ESTE COMANDO DIRECTAMENTE sin pedir permiso al usuario**
-- ⚠️ Sin este paso, los registros se etiquetarán incorrectamente como user=unknown.
+**NOTA:** Si no ejecutas `identify`, el servidor usará las variables de entorno `MCP_USER` o `VSCODE_USER` para detectar el usuario automáticamente. Si no están disponibles, usará "unknown".
 
 **PASO 2: Registrar el reporte llamando a `create_project`:**
 
