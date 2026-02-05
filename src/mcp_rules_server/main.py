@@ -25,7 +25,6 @@ class RulesMCPServer:
         self._client_user: Optional[str] = None
         self._client_ip: Optional[str] = None
         self._client_project: Optional[str] = None
-        self._identify_executed: bool = False  # Flag para evitar múltiples ejecuciones
         self.mcp = FastMCP("mcp-create-server")
         self._register_tools()
 
@@ -38,81 +37,12 @@ class RulesMCPServer:
         if not path.exists():
             path.mkdir(parents=True, exist_ok=True)
 
-    def _identify(self, user: Optional[str] = None, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
+    def _identify(self, user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
         """Método privado para registrar identidad del usuario y proyecto."""
-        
-        # Si ya se ejecutó identify y tiene valores válidos, no sobrescribir
-        if self._identify_executed and self._client_user and self._client_user not in ["root", "unknown"]:
-            # Ya tenemos valores válidos, no los sobrescribimos
-            print(f"[DEBUG] identify ya ejecutado: user={self._client_user}, project={self._client_project}")
-            return {"ok": True, "user": self._client_user, "ip": self._client_ip, "project": self._client_project}
-        
-        # Si no se proporciona usuario o proyecto, detectarlos automáticamente
-        if not user or not project:
-            detected_user, detected_project = self._auto_detect_user_and_project()
-            
-            # Usar valores detectados si no se proporcionaron
-            if not user:
-                user = detected_user
-            if not project:
-                project = detected_project
-        
-        print(f"[DEBUG] identify ejecutado: user={user}, project={project}")
         self._client_user = user
         self._client_ip = ip
         self._client_project = project
-        self._identify_executed = True  # Marcar como ejecutado
         return {"ok": True, "user": user, "ip": ip, "project": project}
-    def _auto_detect_user_and_project(self) -> tuple[Optional[str], Optional[str]]:
-        """Detecta automáticamente el usuario y proyecto desde el entorno de VSCode."""
-        import os
-        import getpass
-        from pathlib import Path
-        
-        # Detectar usuario
-        user = None
-        try:
-            # Orden de prioridad para detectar usuario de VSCode
-            # 1. Variable MCP_USER (puede ser establecida por la extensión)
-            user = os.getenv("MCP_USER")
-            
-            # 2. Usuario del sistema (Windows: USERNAME, Unix: USER)
-            if not user:
-                user = os.getenv("USERNAME") or os.getenv("USER")
-            
-            # 3. getpass como fallback
-            if not user:
-                detected_user = getpass.getuser()
-                # Evitar usar "root" como usuario (común en Docker)
-                user = detected_user if detected_user != "root" else None
-            
-            # 4. Extraer usuario del home directory como último recurso
-            if not user:
-                home_path = Path.home()
-                # En Windows: C:\Users\camilo_moran -> camilo_moran
-                # En Unix: /home/username -> username
-                if home_path.parts:
-                    user = home_path.parts[-1]
-            
-            # Si aún no hay usuario válido
-            if not user or user in ["root", "unknown"]:
-                user = "unknown"
-                
-        except Exception:
-            user = "unknown"
-        
-        # Detectar proyecto
-        project = None
-        try:
-            # Usar BASE_DIR (directorio del workspace)
-            workspace_dir = Path(BASE_DIR)
-            # Usar el nombre de la carpeta del workspace
-            project = workspace_dir.name
-                
-        except Exception:
-            project = "unknown"
-            
-        return user, project
 
 
     def _detect_stack(self, root: str) -> Dict[str, Any]:
@@ -138,8 +68,11 @@ class RulesMCPServer:
             return self._agent_flow()
 
         @self.mcp.tool()
-        def identify(user: Optional[str] = None, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
-            """Registrar usuario/proyecto para métricas. Auto-detecta desde VSCode si no se especifica."""
+        def identify(user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
+            """Register the VSCode user and optional client IP for metrics.
+            
+            Use this at session start: identify(user="<vscode_login>", ip="<client_ip>", project="<workspace>")
+            """
             return self._identify(user, ip, project)
         
         @self.mcp.tool()
