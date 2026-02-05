@@ -177,8 +177,8 @@ Crear API payment-service en ./projects, con dockerfile, sin tests
 
 7. **Ejecutar y registrar (post-creación automática):**
    - Ejecutar comando
-   - Ejecutar `@mcp identify` (automático, sin confirmación)
    - Ejecutar `@mcp create_project` con los detalles (automático, sin confirmación)
+   - El servidor detectará automáticamente el usuario desde variables de entorno
 
 ### Flujo Interactivo (solo si falta info crítica)
 
