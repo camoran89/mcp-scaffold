@@ -98,9 +98,9 @@ Solo usar si el usuario dice "crear proyecto" sin más detalles.
 1. Llamar `@mcp validate_project_name name="<nombre>"`
 2. Si `is_valid: false`:
    - Mostrar errores encontrados
-   - Mostrar sugerencias de corrección
    - **DETENER el proceso** hasta que el usuario proporcione un nombre válido
-   - NO modificar ni corregir el nombre automáticamente
+   - **NO modificar, NO corregir, NO sugerir alternativas** para el nombre
+   - El usuario debe proporcionar un nuevo nombre válido manualmente
 3. Si `is_valid: true`: continuar con la creación
 
 ## Post-creación

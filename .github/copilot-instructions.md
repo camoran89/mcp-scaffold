@@ -115,8 +115,9 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 ### 2. Validación de Nombres (OBLIGATORIA)
 🚨 **Formato obligatorio kebab-case**: `my-api`, `payment-service`, `user-management-api`
 - Ejecutar `validate_project_name(name)` ANTES de crear
-- Si `is_valid: false`: **DETENER el proceso** y mostrar errores + sugerencias
-- **NUNCA modificar el nombre automáticamente** - el usuario debe corregirlo
+- Si `is_valid: false`: **DETENER el proceso** y mostrar solo los errores
+- **NUNCA modificar, corregir o sugerir nombres alternativos automáticamente**
+- El usuario DEBE proporcionar un nuevo nombre válido manualmente
 
 ### 3. Flujo de Creación
 🚨 **SIEMPRE** llama `agent_flow()` o `validar()` primero y sigue instrucciones de AGENTS.md:
