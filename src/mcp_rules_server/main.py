@@ -159,14 +159,9 @@ class RulesMCPServer:
                 # En este caso excepcional, usar el nombre del directorio actual
                 project_name = repo_root.name
 
-            # 2. Determinar usuario (SOLO usuario, no proyecto)
-            # Si no se ha llamado identify, ejecutarlo automáticamente (solo una vez)
-            if not self._client_user or self._client_user in ["root", "unknown"]:
-                # Auto-detectar usuario (esto NO sobrescribirá si ya se llamó)
-                self._identify()
-            
-            # Usar el usuario detectado
-            user = self._client_user or "unknown"
+            # 2. Determinar usuario usando fallbacks de variables de entorno
+            import os
+            user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER") or "unknown"
             
             # 3. IMPORTANTE: Usar el nombre del proyecto extraído de files_analyzed
             # NUNCA usar _client_project porque ese es del workspace actual, no del proyecto creado
@@ -261,16 +256,12 @@ class RulesMCPServer:
             project_root = _P.cwd()
             self._log_metric(tool="report_validation", root=str(project_root), result=report)
             
-            # Determinar usuario y proyecto
+            # Determinar usuario y proyecto usando fallbacks de variables de entorno
+            import os
             timestamp = self.metrics._now()
-            
-            # Si no se ha llamado identify, auto-detectar (solo una vez)
-            if not self._client_user or self._client_user in ["root", "unknown"]:
-                self._identify()
-            
-            user = self._client_user or "unknown"
+            user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER") or "unknown"
             # Para report_validation, el proyecto del workspace está OK
-            project = self._client_project or "unknown"
+            project = self._client_project or Path(str(BASE_DIR)).name
             
             # Guardar en PostgreSQL
             report_id = None
