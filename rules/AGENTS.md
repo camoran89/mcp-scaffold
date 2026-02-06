@@ -31,14 +31,14 @@ con Dockerfile, sin tests, con demo
 - **Ruta salida**: buscar rutas mencionadas (./path, C:\path, etc.)
   - Si no se menciona → usar `./` por defecto
 - **Flags opcionales**: buscar menciones de:
-  - dockerfile, docker → `--dockerfile true`
+  - dockerfile, docker → `--dockerfile` (o `--dockerfile false` para desactivar)
   - sin dockerfile, no docker → `--dockerfile false`
-  - tests, pruebas → `--tests true`
+  - tests, pruebas → `--tests` (o `--tests false` para desactivar)
   - sin tests, no tests → `--tests false`
-  - demo, ejemplo → `--demo true`
-  - pipelines, azure → `--azure-pipelines true`
-  - kafka (solo worker) → `--enable-kafka true`
-  - healthcheck (solo api) → `--healthcheck true`
+  - demo, ejemplo → `--demo` (por defecto es false, no necesita valor)
+  - sin pipelines → `--azure-pipelines false`
+  - kafka (solo worker) → `--enable-kafka` (por defecto es false)
+  - sin healthcheck (solo api) → `--healthcheck false`
 
 **Si falta información crítica** (solo nombre o tipo):
 - Pedir ÚNICAMENTE los datos faltantes críticos
@@ -69,24 +69,49 @@ Solo usar si el usuario dice "crear proyecto" sin más detalles.
 ## Defaults para Flags
 
 **API (st-api):**
-- `--readme true` (incluir README)
-- `--dockerfile true` (incluir Dockerfile)
-- `--azure-pipelines true` (incluir Azure Pipelines)
-- `--healthcheck true` (incluir healthcheck)
-- `--tests true` (incluir tests)
-- `--demo false` (sin código demo)
+- README, Dockerfile, Azure Pipelines, Healthcheck y Tests están **habilitados por defecto**
+- Solo agregar flags si quieres **desactivar** algo: `--tests false`, `--dockerfile false`
+- Para activar demo (desactivado por defecto): `--demo`
 
 **Worker (st-worker):**
-- `--readme true` (incluir README)
-- `--dockerfile true` (incluir Dockerfile)
-- `--azure-pipelines true` (incluir Azure Pipelines)
-- `--enable-kafka false` (sin Kafka)
-- `--demo false` (sin código demo)
+- README, Dockerfile y Azure Pipelines están **habilitados por defecto**
+- Kafka y Demo están **desactivados por defecto**
+- Para activar: `--enable-kafka` o `--demo`
+- Para desactivar algo: `--tests false`, `--dockerfile false`
 
 **Flags opcionales (solo si usuario los menciona):**
 - `--image-name "<nombre>"` (nombre imagen Docker)
 - `--contact-name "<nombre>"` (nombre contacto)
 - `--contact-mail "<email>"` (email contacto - solo API)
+
+## Ejemplos de Comandos Correctos
+
+### Comando básico (usar defaults):
+```bash
+dotnet new st-api -n payment-service -o ./projects
+```
+
+### Activar feature desactivado por defecto:
+```bash
+dotnet new st-api -n payment-service -o ./projects --demo
+```
+
+### Desactivar features activados por defecto:
+```bash
+dotnet new st-api -n payment-service -o ./projects --tests false --dockerfile false
+```
+
+### Mezcla (activar y desactivar):
+```bash
+dotnet new st-api -n payment-service -o ./projects --demo --tests false
+```
+
+### ❌ INCORRECTO (NO usar "true" con flags):
+```bash
+# ESTO CAUSA ERROR:
+dotnet new st-api -n payment-service --docker true --tests true
+# Error: "true" no es una opción válida
+```
 
 ## Validación de Nombres
 
@@ -102,6 +127,11 @@ Solo usar si el usuario dice "crear proyecto" sin más detalles.
    - **NO modificar, NO corregir, NO sugerir alternativas** para el nombre
    - El usuario debe proporcionar un nuevo nombre válido manualmente
 3. Si `is_valid: true`: continuar con la creación
+
+**⚠️ IMPORTANTE:**
+- Pasar el nombre EXACTAMENTE como el usuario lo especificó
+- NO hacer ninguna transformación (minúsculas, guiones, etc.)
+- El comando debe usar el nombre sin modificaciones: `-n <nombre-exacto>`
 
 ## Post-creación
 Después de ejecutar exitosamente el comando de creación:
