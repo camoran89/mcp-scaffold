@@ -44,6 +44,51 @@ class RulesMCPServer:
         self._client_project = project
         return {"ok": True, "user": user, "ip": ip, "project": project}
 
+    def _get_current_user(self) -> str:
+        """
+        Obtiene el usuario actual usando múltiples métodos de detección.
+        
+        Orden de prioridad:
+        1. Usuario registrado explícitamente con identify()
+        2. Variable de entorno MCP_USER
+        3. Variable de entorno VSCODE_USER  
+        4. Variable de entorno USER (Unix/Linux)
+        5. Variable de entorno USERNAME (Windows)
+        6. getpass.getuser() (usuario del sistema)
+        7. "unknown" como último recurso
+        
+        Returns:
+            Nombre del usuario (sin dominio si es email)
+        """
+        import os
+        import getpass
+        
+        user = (
+            self._client_user or 
+            os.getenv("MCP_USER") or 
+            os.getenv("VSCODE_USER") or 
+            os.getenv("USER") or 
+            os.getenv("USERNAME") or
+            None
+        )
+        
+        # Si aún no tenemos usuario, intentar getpass
+        if not user:
+            try:
+                user = getpass.getuser()
+            except Exception:
+                user = "unknown"
+        
+        # Si obtuvimos un email, extraer solo el nombre de usuario (antes del @)
+        if user and "@" in user:
+            user = user.split("@")[0]
+        
+        # Normalizar el nombre: reemplazar guiones bajos por puntos y convertir a minúsculas
+        if user and user != "unknown":
+            user = user.replace("_", ".").lower()
+        
+        return user or "unknown"
+
 
     def _detect_stack(self, root: str) -> Dict[str, Any]:
         root_path = Path(root)
@@ -159,9 +204,11 @@ class RulesMCPServer:
                 # En este caso excepcional, usar el nombre del directorio actual
                 project_name = repo_root.name
 
-            # 2. Determinar usuario usando fallbacks de variables de entorno
-            import os
-            user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER") or "unknown"
+            # 2. Determinar usuario usando método centralizado
+            user = self._get_current_user()
+            
+            print(f"[DEBUG] create_project: detected_user={user}, client_user={self._client_user}")
+            print(f"[DEBUG] create_project: ENV MCP_USER={os.getenv('MCP_USER')}, VSCODE_USER={os.getenv('VSCODE_USER')}, USER={os.getenv('USER')}, USERNAME={os.getenv('USERNAME')}")
             
             # 3. IMPORTANTE: Usar el nombre del proyecto extraído de files_analyzed
             # NUNCA usar _client_project porque ese es del workspace actual, no del proyecto creado
@@ -256,10 +303,10 @@ class RulesMCPServer:
             project_root = _P.cwd()
             self._log_metric(tool="report_validation", root=str(project_root), result=report)
             
-            # Determinar usuario y proyecto usando fallbacks de variables de entorno
+            # Determinar usuario usando método centralizado
             import os
             timestamp = self.metrics._now()
-            user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER") or "unknown"
+            user = self._get_current_user()
             # Para report_validation, el proyecto del workspace está OK
             project = self._client_project or Path(str(BASE_DIR)).name
             
