@@ -32,25 +32,22 @@ class ProjectNameValidator:
             - is_valid (bool): True si el nombre es válido
             - name (str): Nombre original sin modificar
             - issues (list): Lista de problemas encontrados
-            - suggestions (list): Sugerencias de corrección si aplica
             
         Examples:
             >>> ProjectNameValidator.validate("my-api")
-            {'is_valid': True, 'name': 'my-api', 'issues': [], 'suggestions': []}
+            {'is_valid': True, 'name': 'my-api', 'issues': []}
             
             >>> ProjectNameValidator.validate("My_Api")
-            {'is_valid': False, 'name': 'My_Api', 'issues': [...], 'suggestions': ['my-api']}
+            {'is_valid': False, 'name': 'My_Api', 'issues': [...]}
         """
         issues = []
-        suggestions = []
         
         # Verificar que no esté vacío
         if not project_name or not project_name.strip():
             return {
                 "is_valid": False,
                 "name": project_name,
-                "issues": ["El nombre del proyecto no puede estar vacío"],
-                "suggestions": []
+                "issues": ["El nombre del proyecto no puede estar vacío"]
             }
         
         original = project_name.strip()
@@ -60,71 +57,56 @@ class ProjectNameValidator:
             return {
                 "is_valid": True,
                 "name": original,
-                "issues": [],
-                "suggestions": []
+                "issues": []
             }
         
-        # Analizar qué está mal
-        suggested_name = original.lower()
+        # Analizar qué está mal - SOLO para reportar errores, NO para generar sugerencias
         
         # 1. Verificar mayúsculas
         if any(c.isupper() for c in original):
             issues.append("Contiene letras mayúsculas (debe ser todo minúsculas)")
-            suggested_name = suggested_name.lower()
         
         # 2. Verificar guiones bajos
         if '_' in original:
             issues.append("Contiene guiones bajos '_' (debe usar guiones '-')")
-            suggested_name = suggested_name.replace('_', '-')
         
         # 3. Verificar espacios
         if ' ' in original:
             issues.append("Contiene espacios (debe usar guiones '-')")
-            suggested_name = suggested_name.replace(' ', '-')
         
-        # 4. Verificar caracteres no permitidos
-        invalid_chars = re.findall(r'[^a-z0-9\-]', suggested_name)
+        # 4. Verificar caracteres no permitidos (excepto guiones y alfanuméricos en minúscula)
+        invalid_chars = re.findall(r'[^a-z0-9\-A-Z_ ]', original)
         if invalid_chars:
             unique_chars = sorted(set(invalid_chars))
             issues.append(f"Contiene caracteres no permitidos: {', '.join(repr(c) for c in unique_chars)}")
-            # Eliminar caracteres no permitidos
-            suggested_name = re.sub(r'[^a-z0-9\-]', '', suggested_name)
         
         # 5. Verificar guiones al inicio
-        if suggested_name.startswith('-'):
+        if original.startswith('-'):
             issues.append("No puede comenzar con guión")
-            suggested_name = suggested_name.lstrip('-')
         
         # 6. Verificar guiones al final
-        if suggested_name.endswith('-'):
+        if original.endswith('-'):
             issues.append("No puede terminar con guión")
-            suggested_name = suggested_name.rstrip('-')
         
         # 7. Verificar guiones consecutivos
-        if '--' in suggested_name:
+        if '--' in original:
             issues.append("No puede contener guiones consecutivos")
-            # Reemplazar múltiples guiones por uno solo
-            suggested_name = re.sub(r'-+', '-', suggested_name)
         
-        # 8. Verificar que comience con letra
-        if suggested_name and not suggested_name[0].isalpha():
-            issues.append("Debe comenzar con una letra")
-            # Agregar prefijo si es necesario
-            suggested_name = f"project-{suggested_name}"
+        # 8. Verificar que comience con letra (minúscula requerida)
+        if original and not original[0].islower():
+            if original[0].isdigit():
+                issues.append("Debe comenzar con una letra (no con número)")
+            elif not original[0].isalpha():
+                issues.append("Debe comenzar con una letra")
         
         # 9. Verificar longitud mínima
-        if len(suggested_name) < 2:
+        if len(original) < 2:
             issues.append("El nombre es demasiado corto (mínimo 2 caracteres)")
-        
-        # Generar sugerencia final
-        if suggested_name and suggested_name != original:
-            suggestions.append(suggested_name)
         
         return {
             "is_valid": False,
             "name": original,
-            "issues": issues,
-            "suggestions": suggestions
+            "issues": issues
         }
     
     @classmethod
@@ -164,6 +146,7 @@ Los nombres de proyectos deben seguir el formato kebab-case:
 - my--api (guiones consecutivos)
 - my api (espacios no permitidos)
 
-**NOTA:** El validador NO modifica el nombre automáticamente. 
-Si el nombre no cumple las reglas, se informará al usuario para que lo corrija manualmente.
+**NOTA:** El validador NO modifica el nombre automáticamente ni proporciona sugerencias.
+Si el nombre no cumple las reglas, se informará al usuario con los errores específicos 
+encontrados para que corrija el nombre manualmente.
 """.strip()

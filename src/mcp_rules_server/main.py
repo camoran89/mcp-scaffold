@@ -82,11 +82,11 @@ class RulesMCPServer:
             
             Retorna:
             - is_valid: True si el nombre cumple las reglas
-            - name: Nombre original sin modificar
+            - name: Nombre original SIN MODIFICAR
             - issues: Lista de problemas encontrados
-            - suggestions: Sugerencias de corrección
             
-            El nombre NO se modifica automáticamente. Si no es válido, el usuario debe corregirlo.
+            ⚠️ CRÍTICO: Este validador NO modifica el nombre ni genera sugerencias.
+            Solo informa si es válido o no. Si es inválido, el usuario DEBE corregirlo manualmente.
             """
             return ProjectNameValidator.validate(name)
         

@@ -27,49 +27,49 @@ class TestProjectNameValidator:
             assert result["is_valid"] is True, f"Expected {name} to be valid"
             assert result["name"] == name
             assert len(result["issues"]) == 0
-            assert len(result["suggestions"]) == 0
+            assert "suggestions" not in result  # No debe retornar sugerencias
     
     def test_uppercase_letters(self):
         """Prueba rechazo de nombres con mayúsculas."""
         invalid_names = [
-            ("MyApi", ["my-api"]),
-            ("My-Api", ["my-api"]),
-            ("myApi", ["myapi"]),
-            ("MY-API", ["my-api"]),
+            "MyApi",
+            "My-Api",
+            "myApi",
+            "MY-API",
         ]
         
-        for name, expected_suggestions in invalid_names:
+        for name in invalid_names:
             result = ProjectNameValidator.validate(name)
             assert result["is_valid"] is False
             assert "mayúsculas" in " ".join(result["issues"]).lower()
-            assert result["suggestions"] == expected_suggestions
+            assert "suggestions" not in result  # No debe retornar sugerencias
     
     def test_underscores(self):
         """Prueba rechazo de nombres con guiones bajos."""
         invalid_names = [
-            ("my_api", ["my-api"]),
-            ("my_first_api", ["my-first-api"]),
-            ("user_management_service", ["user-management-service"]),
+            "my_api",
+            "my_first_api",
+            "user_management_service",
         ]
         
-        for name, expected_suggestions in invalid_names:
+        for name in invalid_names:
             result = ProjectNameValidator.validate(name)
             assert result["is_valid"] is False
             assert "guiones bajos" in " ".join(result["issues"]).lower()
-            assert result["suggestions"] == expected_suggestions
+            assert "suggestions" not in result  # No debe retornar sugerencias
     
     def test_spaces(self):
         """Prueba rechazo de nombres con espacios."""
         invalid_names = [
-            ("my api", ["my-api"]),
-            ("payment service", ["payment-service"]),
+            "my api",
+            "payment service",
         ]
         
-        for name, expected_suggestions in invalid_names:
+        for name in invalid_names:
             result = ProjectNameValidator.validate(name)
             assert result["is_valid"] is False
             assert "espacios" in " ".join(result["issues"]).lower()
-            assert result["suggestions"] == expected_suggestions
+            assert "suggestions" not in result  # No debe retornar sugerencias
     
     def test_leading_hyphen(self):
         """Prueba rechazo de nombres que comienzan con guión."""
@@ -127,7 +127,7 @@ class TestProjectNameValidator:
         assert result["is_valid"] is False
         # Debería detectar: mayúsculas, guiones bajos, espacios
         assert len(result["issues"]) >= 3
-        assert result["suggestions"] == ["my-first-api"]
+        assert "suggestions" not in result  # No debe retornar sugerencias
     
     def test_get_validation_rules(self):
         """Prueba obtención de reglas de validación."""
@@ -139,7 +139,7 @@ class TestProjectNameValidator:
         assert "my-api" in rules
     
     def test_name_not_modified(self):
-        """Verifica que el nombre original nunca se modifica."""
+        """Verifica que el nombre original nunca se modifica y que no se generan sugerencias."""
         invalid_names = [
             "My_API",
             "myApi",
@@ -151,24 +151,7 @@ class TestProjectNameValidator:
         for name in invalid_names:
             result = ProjectNameValidator.validate(name)
             assert result["name"] == name, "El nombre original no debe modificarse"
-    
-    def test_suggestions_are_valid(self):
-        """Verifica que las sugerencias siempre sean válidas."""
-        invalid_names = [
-            "My_API",
-            "myApi",
-            "My First API",
-            "user_management_service",
-        ]
-        
-        for name in invalid_names:
-            result = ProjectNameValidator.validate(name)
-            if result["suggestions"]:
-                for suggestion in result["suggestions"]:
-                    # Validar la sugerencia
-                    validation = ProjectNameValidator.validate(suggestion)
-                    assert validation["is_valid"] is True, \
-                        f"Suggestion '{suggestion}' for '{name}' should be valid"
+            assert "suggestions" not in result, "No debe retornar sugerencias"
 
 
 if __name__ == "__main__":
