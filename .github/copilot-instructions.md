@@ -117,7 +117,9 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 - Ejecutar `validate_project_name(name)` ANTES de crear
 - Si `is_valid: false`: **DETENER el proceso** y mostrar solo los errores
 - **NUNCA modificar, corregir o sugerir nombres alternativos automáticamente**
+- **NUNCA convertir guiones a guiones bajos o hacer cualquier transformación**
 - El usuario DEBE proporcionar un nuevo nombre válido manualmente
+- Pasar el nombre EXACTAMENTE como el usuario lo proporcionó al comando
 
 ### 3. Flujo de Creación
 🚨 **SIEMPRE** llama `agent_flow()` o `validar()` primero y sigue instrucciones de AGENTS.md:
@@ -128,6 +130,11 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 5. Crear carpeta destino ANTES de ejecutar comando
 6. Mostrar comando y pedir confirmación
 7. Ejecutar y registrar (identify + create_project automáticamente)
+
+**⚠️ SINTAXIS CORRECTA DE FLAGS BOOLEANOS:**
+- Para **activar** algo desactivado por defecto: `--demo`, `--enable-kafka`
+- Para **desactivar** algo activado por defecto: `--tests false`, `--dockerfile false`
+- **NUNCA usar** `--flag true` (causa error "true no es una opción válida")
 
 ### 4. Prompt Único (RECOMENDADO)
 Usuario puede dar todos los parámetros en un solo mensaje:

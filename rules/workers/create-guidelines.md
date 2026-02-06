@@ -31,7 +31,7 @@ Si las plantillas no están instaladas o necesitan actualización:
 ```
 
 **Si el nombre es inválido:**
-- Mostrar errores y sugerencias
+- Mostrar errores
 - **DETENER el proceso** - No continuar hasta que el usuario corrija el nombre
 - **NO modificar el nombre automáticamente**
 
