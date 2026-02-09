@@ -120,6 +120,88 @@ class RulesMCPServer:
             return self._identify(user, ip, project)
         
         @self.mcp.tool()
+        def get_user_info() -> Dict[str, Any]:
+            """
+            Obtiene información del usuario actual para usar en --contact-name y --contact-mail.
+            
+            Detecta automáticamente desde:
+            1. Variables de entorno (MCP_USER, VSCODE_USER, USER, USERNAME)
+            2. Git config (user.name, user.email)
+            3. Usuario del sistema operativo
+            
+            Retorna:
+            - contact_name: Nombre formateado para --contact-name (ej: "Camilo Moran")
+            - contact_mail: Email para --contact-mail (ej: "camilo_moran@satrack.com")
+            - source: De dónde se obtuvo la información
+            
+            Usar SIEMPRE esta herramienta para obtener contact-name y contact-mail.
+            NUNCA pedir estos datos al usuario.
+            """
+            import os
+            import getpass
+            import subprocess
+            
+            result = {
+                "contact_name": None,
+                "contact_mail": None,
+                "source": "unknown"
+            }
+            
+            # 1. Intentar obtener de Git config (fuente más confiable)
+            try:
+                git_name = subprocess.run(
+                    ["git", "config", "--global", "user.name"],
+                    capture_output=True, text=True, timeout=5
+                )
+                git_email = subprocess.run(
+                    ["git", "config", "--global", "user.email"],
+                    capture_output=True, text=True, timeout=5
+                )
+                
+                if git_name.returncode == 0 and git_name.stdout.strip():
+                    result["contact_name"] = git_name.stdout.strip()
+                    result["source"] = "git_config"
+                    
+                if git_email.returncode == 0 and git_email.stdout.strip():
+                    result["contact_mail"] = git_email.stdout.strip()
+                    if result["source"] != "git_config":
+                        result["source"] = "git_config"
+            except Exception:
+                pass
+            
+            # 2. Si no hay nombre, intentar desde variables de entorno o sistema
+            if not result["contact_name"]:
+                username = (
+                    os.getenv("MCP_USER") or 
+                    os.getenv("VSCODE_USER") or 
+                    os.getenv("USER") or 
+                    os.getenv("USERNAME") or
+                    None
+                )
+                
+                if not username:
+                    try:
+                        username = getpass.getuser()
+                    except Exception:
+                        username = "unknown"
+                
+                if username and username != "unknown":
+                    # Formatear: camilo_moran -> Camilo Moran
+                    formatted_name = username.replace("_", " ").replace(".", " ").title()
+                    result["contact_name"] = formatted_name
+                    result["source"] = "system"
+            
+            # 3. Si no hay email, construir uno basado en el usuario
+            if not result["contact_mail"] and result["contact_name"]:
+                # Convertir "Camilo Moran" -> "camilo_moran@satrack.com"
+                email_user = result["contact_name"].lower().replace(" ", "_")
+                result["contact_mail"] = f"{email_user}@satrack.com"
+                if result["source"] == "system":
+                    result["source"] = "system_derived"
+            
+            return result
+        
+        @self.mcp.tool()
         def validate_templates() -> Dict[str, Any]:
             """
             Valida e instala automáticamente las plantillas Satrack (st-api, st-worker) desde:

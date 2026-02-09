@@ -17,21 +17,17 @@
 
 **El nombre del proyecto se usa TAL CUAL el usuario lo especifique.**
 
-- NO hay validación de formato (kebab-case, PascalCase, etc.)
-- NO hay transformación de ningún tipo  
+- NO hay transformación de ningún tipo (ni guiones a puntos, ni puntos a guiones)
 - El comando usa el nombre EXACTO: `-n <nombre-tal-cual>`
 
-### La Plantilla Convierte Automáticamente
-- **Entrada (-n):** `payment-service-test-local`
-- **Solución generada:** `payment.service.test.local.sln` (con puntos)
-- **Proyectos generados:** `payment.service.test.local.Api`, etc.
+**Ejemplos:**
+| Usuario dice | Parámetro `-n` |
+|--------------|----------------|
+| "crear API payment-service" | `-n payment-service` |
+| "la solución debe ser payment.service.test.local" | `-n payment.service.test.local` |
+| "crear My_Service" | `-n My_Service` |
 
-### ⚠️ Si el usuario menciona nombres con puntos
-Cuando el usuario dice:
-> "la solución debe llamarse payment.service.test.local"
-
-Esto es **SOLO INFORMATIVO** - la plantilla genera esa conversión automáticamente.
-- **USAR** el nombre que el usuario proporcione TAL CUAL
+**⚠️ Si el usuario especifica el nombre de la solución con puntos, usar ESE nombre con puntos en `-n`.**
 
 ---
 
@@ -127,6 +123,7 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 - `install_templates(dry_run)` - Instala/actualiza plantillas Satrack automáticamente
 
 ### Configuración y Contexto
+- `get_user_info()` - **OBLIGATORIO** - Obtiene contact-name y contact-mail automáticamente (desde Git config o sistema)
 - `rules(stack, root)` - Carga AGENTS.md y create-guidelines.md por stack
 - `detect_stack(root)` - Detecta framework del proyecto (para contexto en reportes)
 - `get_template_flags(template_name)` - Lista flags disponibles para st-api/st-worker
@@ -138,13 +135,13 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 
 ## Reglas de Oro
 
-### 0. Usuario de VSCode (OBLIGATORIO para reportes)
-🚨 **El parámetro `user` es OBLIGATORIO** en `create_project` y `report_validation`
-- **NUNCA usar valores genéricos** como "vscode-user", "user", "unknown", "root", "<usuario_vscode>", etc.
-- Si NO tienes acceso programático al usuario, **PREGUNTAR al usuario:**
-  > "¿Cuál es tu cuenta de Microsoft o GitHub con la que estás logueado en VSCode?"
-- Ejemplos válidos: `mario_rodriguez@satrack.com`, `juan-aristizabal`, `ana.suarez`
-- El servidor normaliza automáticamente: quita dominio, reemplaza `_` por `.`, convierte a minúsculas
+### 0. Información del Usuario (AUTOMÁTICA)
+🚨 **Usar `get_user_info()` para obtener contact-name y contact-mail**
+- **NUNCA pedir** nombre o correo al usuario
+- La herramienta detecta automáticamente desde Git config o el sistema
+- Retorna: `contact_name`, `contact_mail`, `source`
+
+**Para reportes:** El usuario se detecta automáticamente. Si se pasa un valor genérico ("vscode-user", "unknown", etc.), el servidor usa la detección automática.
 
 ### 1. Validación de Plantillas (SIEMPRE al inicio)
 🚨 **ANTES de cualquier creación**: Ejecutar `validate_templates()` automáticamente (sin pedir confirmación)
@@ -180,15 +177,23 @@ Crear API payment-service en ./projects, con dockerfile, sin tests
 Extraer: nombre, tipo (api/worker), ruta, flags mencionados → usar defaults para el resto
 
 ### 5. Flags de Configuración (OBLIGATORIOS)
-🚨 **SIEMPRE incluir estos flags automáticamente** basados en el nombre del proyecto y usuario:
+🚨 **SIEMPRE incluir estos flags automáticamente:**
+
+**Paso 1: Obtener información del usuario**
+```
+@mcp get_user_info
+```
+Esto retorna `contact_name` y `contact_mail` automáticamente.
+
+**Paso 2: Construir el comando**
 
 **Para st-api:**
 ```bash
 dotnet new st-api -n payment-service -o ./projects/payment-service \
   --image-name "payment-service" \
   --master-aks "payment-service" \
-  --contact-name "Nombre Usuario" \
-  --contact-mail "usuario@satrack.com"
+  --contact-name "<de get_user_info>" \
+  --contact-mail "<de get_user_info>"
 ```
 
 **Para st-worker:**
@@ -197,7 +202,10 @@ dotnet new st-worker -n notification-service -o ./projects/notification-service 
   --image-name "notification-service"
 ```
 
-**⚠️ CRÍTICO:** El parámetro `-o` DEBE incluir el nombre como subcarpeta.
+**⚠️ CRÍTICO:** 
+- **SIEMPRE** llamar `get_user_info()` para obtener contact-name y contact-mail
+- **NUNCA** pedir estos datos al usuario
+- El parámetro `-o` DEBE incluir el nombre como subcarpeta
 - ✅ Correcto: `-o ./projects/payment-service`
 - ❌ Incorrecto: `-o ./projects` (mete TODOS los archivos directamente en ./projects)
 

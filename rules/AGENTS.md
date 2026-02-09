@@ -23,22 +23,17 @@ Si el usuario dice `-n payment-service`, la plantilla crea:
 
 **El nombre del proyecto se usa TAL CUAL el usuario lo especifique.**
 
-- NO hay validación de formato
-- NO hay transformación de ningún tipo
+- NO hay transformación de ningún tipo (ni guiones a puntos, ni puntos a guiones)
 - El comando usa el nombre EXACTO: `-n <nombre-tal-cual>`
 
-### Si el usuario menciona nombres con puntos
-Cuando el usuario dice:
-> "la solución debe llamarse payment.service.test.local"
+**Ejemplos:**
+| Usuario dice | Parámetro `-n` |
+|--------------|----------------|
+| "crear API payment-service" | `-n payment-service` |
+| "la solución debe ser payment.service.test.local" | `-n payment.service.test.local` |
+| "crear My_Service" | `-n My_Service` |
 
-Esto es **SOLO INFORMATIVO** - la plantilla genera esa conversión automáticamente
-- **USAR** el nombre que el usuario proporcione para `-n` TAL CUAL
-
-**Ejemplo:**
-> "Crear API payment-service-test-local"
-
-Nombre para `-n`: `payment-service-test-local` (sin modificar) ✅
-La plantilla generará: `payment.service.test.local.sln` automáticamente ✅
+**⚠️ Si el usuario especifica el nombre de la solución con puntos, usar ESE nombre con puntos en `-n`.**
 
 ---
 
@@ -122,37 +117,49 @@ Solo usar si el usuario dice "crear proyecto" sin más detalles.
 
 **⚠️ FLAGS DE CONFIGURACIÓN (SIEMPRE incluir automáticamente):**
 
-Estos flags DEBEN generarse automáticamente basándose en el nombre del proyecto y usuario:
+Estos flags DEBEN generarse automáticamente:
 
-| Flag | Valor automático | Ejemplo para `payment-service` |
-|------|------------------|--------------------------------|
-| `--image-name` | Nombre del proyecto | `--image-name "payment-service"` |
-| `--master-aks` | Nombre del proyecto | `--master-aks "payment-service"` |
-| `--contact-name` | Nombre del usuario de VSCode | `--contact-name "Juan Perez"` |
-| `--contact-mail` | Email del usuario de VSCode | `--contact-mail "juan_perez@satrack.com"` |
+| Flag | Valor automático | Fuente |
+|------|------------------|--------|
+| `--image-name` | Nombre de la imagen | Del parámetro `-n` |
+| `--master-aks` | Nombre del proyecto (o lo que especifique el usuario) | Del prompt o del `-n` |
+| `--contact-name` | Nombre del usuario | **Llamar `@mcp get_user_info`** |
+| `--contact-mail` | Email del usuario | **Llamar `@mcp get_user_info`** |
+
+**⚠️ IMPORTANTE:** 
+- **SIEMPRE** llamar `get_user_info()` al inicio para obtener contact-name y contact-mail
+- **NUNCA** pedir estos datos al usuario
+- La herramienta detecta automáticamente desde Git config o el sistema
 
 **Flags opcionales (solo si usuario los menciona explícitamente):**
 - `--demo` (activa archivos de ejemplo)
 
 ## Ejemplos de Comandos Correctos
 
-### Comando completo (RECOMENDADO - incluye configuración automática):
+### Ejemplo 1: Usuario especifica nombre con guiones
+**Prompt:** "Crear API payment-service en ./projects"
 ```bash
-dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com"
+dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "<auto>" --contact-mail "<auto>"
+```
+
+### Ejemplo 2: Usuario especifica nombre de solución con puntos
+**Prompt:** "Crear API en C:\Satrack\Proyectos, la solución debe ser payment.service.test.local, imagen payment-service-test-local, AKS Aks-Traffic-Platform-2"
+```bash
+dotnet new st-api -n payment.service.test.local -o "C:\Satrack\Proyectos\payment.service.test.local" --image-name "payment-service-test-local" --master-aks "Aks-Traffic-Platform-2" --contact-name "<auto>" --contact-mail "<auto>"
 ```
 
 **⚠️ CRÍTICO: El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta:**
-- ✅ Correcto: `-o ./projects/payment-service`
+- ✅ Correcto: `-o ./projects/payment-service` o `-o "C:\Satrack\Proyectos\payment.service.test.local"`
 - ❌ Incorrecto: `-o ./projects` (esto mete TODOS los archivos directamente en ./projects)
 
 ### Con demo activado:
 ```bash
-dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com" --demo
+dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "<auto>" --contact-mail "<auto>" --demo
 ```
 
 ### Desactivando tests:
 ```bash
-dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com" --tests false
+dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "<auto>" --contact-mail "<auto>" --tests false
 ```
 
 ### ❌ INCORRECTO (NO usar "true" con flags):

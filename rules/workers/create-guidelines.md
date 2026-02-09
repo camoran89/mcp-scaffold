@@ -16,20 +16,9 @@
 
 **El nombre del proyecto se usa TAL CUAL el usuario lo especifique.**
 
-### Conversión Automática de la Plantilla
-La plantilla Satrack genera **automáticamente** los nombres internos:
-- **Entrada (-n):** `notification-service-test` (cualquier formato)
-- **Solución generada:** `notification.service.test.sln` (con puntos)
-- **Proyectos generados:** `notification.service.test.Worker`, `notification.service.test.Domain`, etc.
-
-### ⚠️ Si el usuario menciona nombres con puntos
-Cuando el usuario dice algo como:
-> "la solución debe llamarse notification.service.test"
-
-Esto es **SOLO INFORMATIVO** - indica cómo espera que la plantilla genere la solución.
-- **NO validar** ese nombre
-- **NO intentar** usar ese nombre en el parámetro `-n`
-- **USAR** el nombre que el usuario dé para `-n` TAL CUAL
+- NO hay transformación de ningún tipo
+- Si el usuario dice "la solución debe ser notification.service", usar `-n notification.service`
+- Si el usuario dice "crear worker notification-service", usar `-n notification-service`
 
 ---
 
