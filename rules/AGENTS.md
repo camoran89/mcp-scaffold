@@ -7,19 +7,43 @@
 1. ❌ **NUNCA modificar nombres de proyectos** - El nombre se usa TAL CUAL lo proporciona el usuario
 2. ❌ **NUNCA renombrar carpetas generadas** - Las carpetas creadas por `dotnet new` NO se tocan
 3. ❌ **NUNCA cambiar archivos .csproj o .sln** - Los archivos generados por la plantilla son correctos
-4. ❌ **NUNCA transformar guiones a puntos** - `payment-service` NO se convierte a `payment.service`
-5. ❌ **NUNCA transformar guiones a guiones bajos** - `payment-service` NO se convierte a `payment_service`
-6. ❌ **NUNCA "normalizar" o "corregir" nombres** después de la creación
+4. ❌ **NUNCA "normalizar" o "corregir" nombres** después de la creación
 
 **La plantilla Satrack genera los nombres internos automáticamente.**
-Si el usuario dice `payment-service`, la plantilla crea:
-- `payment-service.Api/` ✅ (correcto)
-- `payment-service.Domain/` ✅ (correcto)
-- `payment-service.sln` ✅ (correcto)
+Si el usuario dice `-n payment-service`, la plantilla crea:
+- `payment.service.sln` ✅ (la plantilla convierte guiones a puntos)
+- `payment.service.Api/` ✅ (la plantilla convierte guiones a puntos)
+- `payment.service.Domain/` ✅ (la plantilla convierte guiones a puntos)
 
-**NO cambiar estos nombres a:**
-- `payment.service.Api/` ❌ (INCORRECTO - no tocar)
-- `payment_service.Api/` ❌ (INCORRECTO - no tocar)
+**Estos nombres son generados por la PLANTILLA - NO por el agente.**
+
+---
+
+## 📛 Convención de Nombres - CRÍTICO
+
+### Parámetro `-n` SIEMPRE en kebab-case
+El parámetro `-n` del comando `dotnet new` DEBE ser en kebab-case: `payment-service-test-local`
+
+### La Plantilla Convierte Automáticamente
+- **Entrada (-n):** `payment-service-test-local` (kebab-case)
+- **Solución generada:** `payment.service.test.local.sln` (con puntos)
+- **Proyectos generados:** `payment.service.test.local.Api`, etc.
+
+### ⚠️ Si el usuario menciona nombres con puntos
+Cuando el usuario dice:
+> "la solución debe llamarse payment.service.test.local"
+
+Esto es **SOLO INFORMATIVO** - NO es el nombre para `-n`
+- **NO validar** ese nombre con las reglas de kebab-case
+- **NO intentar** usar ese nombre en el parámetro `-n`
+- **EXTRAER** el nombre en kebab-case: `payment-service-test-local`
+- **USAR** el kebab-case en `-n`
+
+**Ejemplo:**
+> "Crear API payment-service-test-local, la solución debe ser payment.service.test.local"
+
+Nombre para `-n`: `payment-service-test-local` ✅
+La plantilla generará: `payment.service.test.local.sln` automáticamente ✅
 
 ---
 
@@ -49,6 +73,7 @@ con Dockerfile, sin tests, con demo
 
 **Parámetros que puedes extraer del prompt:**
 - **Nombre del proyecto**: Validar con `@mcp validate_project_name name="<nombre>"`
+  - ⚠️ Validar SOLO el nombre en kebab-case, NO nombres con puntos que el usuario mencione como referencia
   - Si no cumple formato kebab-case: DETENER y pedir corrección (NO modificar el nombre)
 - **Tipo**: api o worker (buscar palabras clave: "api", "worker", "service")
 - **Ruta salida**: buscar rutas mencionadas (./path, C:\path, etc.)
@@ -68,7 +93,7 @@ con Dockerfile, sin tests, con demo
 - Usar defaults para flags opcionales (según create-guidelines.md)
 
 **Flujo del prompt único:**
-1. Validar nombre con `@mcp validate_project_name`
+1. Validar nombre con `@mcp validate_project_name` (SOLO el kebab-case, ignorar nombres con puntos)
 2. Si nombre inválido: INFORMAR errores y DETENER (no continuar hasta que corrija)
 3. Extraer todos los parámetros posibles del mensaje
 4. Si falta nombre o tipo: preguntar SOLO esos datos
