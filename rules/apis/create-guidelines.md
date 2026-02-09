@@ -16,20 +16,15 @@
 
 **El nombre del proyecto se usa TAL CUAL el usuario lo especifique.**
 
-### Conversión Automática de la Plantilla
-La plantilla Satrack genera **automáticamente** los nombres internos:
-- **Entrada (-n):** `payment-service-test-local` (cualquier formato)
-- **Solución generada:** `payment.service.test.local.sln` (con puntos)
-- **Proyectos generados:** `payment.service.test.local.Api`, `payment.service.test.local.Domain`, etc.
+- NO hay transformación de ningún tipo
+- Si el usuario dice "la solución debe ser payment.service.test.local", usar `-n payment.service.test.local`
+- Si el usuario dice "crear API payment-service", usar `-n payment-service`
 
-### ⚠️ Si el usuario menciona nombres con puntos
-Cuando el usuario dice algo como:
-> "la solución debe llamarse payment.service.test.local"
-
-Esto es **SOLO INFORMATIVO** - indica cómo espera que la plantilla genere la solución.
-- **NO validar** ese nombre
-- **NO intentar** usar ese nombre en el parámetro `-n`
-- **USAR** el nombre que el usuario dé para `-n` TAL CUAL
+**Ejemplos:**
+| Usuario dice | Parámetro `-n` |
+|--------------|----------------|
+| "crear API payment-service" | `-n payment-service` |
+| "la solución debe ser payment.service.test.local" | `-n payment.service.test.local` |
 
 ---
 
@@ -61,19 +56,28 @@ Usa la herramienta MCP para consultar todos los flags:
 
 ## Comando básico recomendado
 
-Para la mayoría de los casos, usa el comando con configuración automática:
-
-```bash
-dotnet new st-api -n <nombre-proyecto> -o <RutaDeSalida>/<nombre-proyecto> --image-name "<nombre-proyecto>" --master-aks "<nombre-proyecto>" --contact-name "<nombre-usuario>" --contact-mail "<email-usuario>"
+**Paso 1:** Obtener información del usuario (OBLIGATORIO):
+```
+@mcp get_user_info
 ```
 
-**⚠️ CRÍTICO: El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta:**
+**Paso 2:** Construir el comando con los datos obtenidos:
+
+```bash
+dotnet new st-api -n <nombre-proyecto> -o <RutaDeSalida>/<nombre-proyecto> --image-name "<nombre-proyecto>" --master-aks "<nombre-proyecto>" --contact-name "<de get_user_info>" --contact-mail "<de get_user_info>"
+```
+
+**⚠️ CRÍTICO:**
+- **SIEMPRE** llamar `get_user_info()` primero para obtener contact-name y contact-mail
+- **NUNCA** pedir estos datos al usuario
+- El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta
 - ✅ Correcto: `-o ./projects/payment-service`
 - ❌ Incorrecto: `-o ./projects` (esto mete TODOS los archivos directamente en ./projects)
 
 **Ejemplo:**
 ```bash
-dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com"
+# contact-name y contact-mail detectados de VSCode
+dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "Ana Garcia" --contact-mail "ana_garcia@satrack.com"
 ```
 
 La plantilla incluye por defecto:
@@ -106,16 +110,21 @@ Solo agrega opciones adicionales si necesitas cambiar estos valores por defecto.
 
 ## ⚠️ Opciones de configuración (OBLIGATORIAS)
 
-Estos flags DEBEN incluirse SIEMPRE con valores derivados del nombre del proyecto y usuario:
+Estos flags DEBEN incluirse SIEMPRE:
 
-| Flag | Valor | Descripción |
-|------|-------|-------------|
-| `-imgn, --image-name` | `<nombre-proyecto>` | Nombre de la imagen Docker para el pipeline |
-| `-maks, --master-aks` | `<nombre-proyecto>` | Nombre del AKS en el pipeline |
-| `-cn, --contact-name` | `<nombre-usuario>` | Nombre de contacto para Swagger UI |
-| `-cm, --contact-mail` | `<email-usuario>` | Email de contacto para Swagger UI |
+| Flag | Valor | Fuente |
+|------|-------|--------|
+| `-imgn, --image-name` | `<nombre-proyecto>` | Del parámetro `-n` |
+| `-maks, --master-aks` | `<nombre-proyecto>` | Del parámetro `-n` o lo que especifique el usuario |
+| `-cn, --contact-name` | Nombre del usuario | **Llamar `@mcp get_user_info`** |
+| `-cm, --contact-mail` | Email del usuario | **Llamar `@mcp get_user_info`** |
 
-**❌ NUNCA omitir estos flags** - Si se omiten, quedan valores por defecto incorrectos como "image-name" y "master-aks" literales.
+**⚠️ IMPORTANTE:** 
+- **SIEMPRE** llamar `get_user_info()` para obtener contact-name y contact-mail
+- **NUNCA** pedir estos datos al usuario
+- La herramienta detecta automáticamente desde Git config o el sistema
+
+**❌ NUNCA omitir estos flags** - Si se omiten, quedan valores por defecto incorrectos.
 
 ## 🛠️ Construir comando con validación
 
