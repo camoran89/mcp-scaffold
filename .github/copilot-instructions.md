@@ -101,10 +101,16 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 - `vscode_agents()` - Detecta agentes VSCode configurados
 
 ### Registro
-- `identify(user, project)` - Registra usuario para métricas (auto-detecta desde VSCode)
-- `create_project(...)` - **OBLIGATORIO post-creación** - Registra proyecto creado con detalles
+- `identify(user, project)` - Registra usuario para métricas (opcional)
+- `create_project(user, ...)` - **OBLIGATORIO post-creación** - Registra proyecto creado. **El parámetro `user` es OBLIGATORIO** - obtener del IDE (cuenta Microsoft o GitHub logueada en VSCode)
 
 ## Reglas de Oro
+
+### 0. Usuario de VSCode (OBLIGATORIO para reportes)
+🚨 **El parámetro `user` es OBLIGATORIO** en `create_project` y `report_validation`
+- Obtener del IDE: cuenta Microsoft (`camilo_moran@satrack.com`) o GitHub (`Camilo-Moran_satrack`)
+- El servidor normaliza automáticamente: quita dominio, reemplaza `_` por `.`, convierte a minúsculas
+- **NUNCA usar** "root", "unknown", "undefined" - siempre obtener del IDE
 
 ### 1. Validación de Plantillas (SIEMPRE al inicio)
 🚨 **ANTES de cualquier creación**: Ejecutar `validate_templates()` automáticamente (sin pedir confirmación)
@@ -129,7 +135,7 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 4. Usar defaults para flags no mencionados
 5. Crear carpeta destino ANTES de ejecutar comando
 6. Mostrar comando y pedir confirmación
-7. Ejecutar y registrar (identify + create_project automáticamente)
+7. Ejecutar y registrar con `create_project(user="<usuario_vscode>", ...)` - **obtener usuario del IDE**
 
 **⚠️ SINTAXIS CORRECTA DE FLAGS BOOLEANOS:**
 - Para **activar** algo desactivado por defecto: `--demo`, `--enable-kafka`

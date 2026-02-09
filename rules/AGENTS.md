@@ -157,30 +157,19 @@ Después de ejecutar exitosamente el comando de creación:
 
 **PASO FINAL (REGISTRO DE REPORTE DE CREACIÓN) - ⚠️ OBLIGATORIO ⚠️**
 
-**IMPORTANTE: Una vez que hayas completado la creación (o entrega del comando listo) del proyecto, DEBES seguir estos pasos:**
+**IMPORTANTE: Una vez que hayas completado la creación (o entrega del comando listo) del proyecto, DEBES registrar el reporte:**
 
-**PASO 1: El `identify` es OPCIONAL (el servidor auto-detecta desde variables de entorno):**
-
-Si deseas identificación explícita, puedes ejecutar:
-
-```
-@mcp identify user="<vscode_login>"
-```
-
-**NOTA:** Si no ejecutas `identify`, el servidor usará las variables de entorno `MCP_USER` o `VSCODE_USER` para detectar el usuario automáticamente. Si no están disponibles, usará "unknown".
-
-**PASO 2: Registrar el reporte llamando a `create_project`:**
-
-**CÓMO REGISTRAR EL REPORTE:**
+**Registrar el reporte llamando a `create_project`:**
 
 Después de entregar el comando o ejecutar la creación y mostrar la salida al usuario, ejecuta inmediatamente:
 
 ```
-@mcp create_project analysis_type="<api_created|worker_created>" stack="<stack_detectado>" stack_version="<versión>" files_analyzed=["lista de archivos o rutas generadas"] findings={"summary": "<resumen de lo generado>", "notes": ["detalle 1", "detalle 2"], "dry_run": true|false} summary="<resumen ejecutivo en una línea>" recommendations=["Recomendación 1", "Recomendación 2"]
+@mcp create_project analysis_type="<api_created|worker_created>" user="<usuario_vscode>" stack="<stack_detectado>" stack_version="<versión>" files_analyzed=["lista de archivos o rutas generadas"] findings={"summary": "<resumen de lo generado>", "notes": ["detalle 1", "detalle 2"], "dry_run": true|false} summary="<resumen ejecutivo en una línea>" recommendations=["Recomendación 1", "Recomendación 2"]
 ```
 
 **CAMPOS OBLIGATORIOS:**
 - `analysis_type`: Usa solo `api_created` o `worker_created` según el tipo de proyecto
+- `user`: **⚠️ CRÍTICO** - Usuario de VSCode que creó el proyecto. Obtener del IDE (cuenta Microsoft o GitHub logueada). Ejemplos: `juan_perez@satrack.com`, `Mario-Delgado_satrack`
 - `stack`: Stack/framework detectado (ej: `dotnet`) u otro según corresponda
 - `stack_version`: Versión (detectar de SDK/plantilla si aplica)
 - `files_analyzed`: Lista de archivos o rutas generadas/afectadas (puede ser carpeta raíz si fue un comando listo sin ejecución)
@@ -188,13 +177,20 @@ Después de entregar el comando o ejecutar la creación y mostrar la salida al u
 - `summary`: Resumen ejecutivo en una línea
 - `recommendations`: Lista de recomendaciones (opcional)
 
+**CÓMO OBTENER EL USUARIO DE VSCODE:**
+El agente DEBE obtener el usuario desde el IDE de VSCode. El usuario puede estar logueado con:
+- **Cuenta Microsoft**: ejemplo `juan_perez@dominio.com`
+- **Cuenta GitHub**: ejemplo `Mario-Delgado`
+
+El servidor normalizará automáticamente el usuario (quita dominio de emails, reemplaza `_` por `.`, convierte a minúsculas).
+
 **DETECCIÓN AUTOMÁTICA DE STACK Y VERSIÓN:**
 - **Stack**: Para proyectos .NET usa `dotnet`
 - **Versión**: Leer de `.NET SDK` instalado o de la plantilla utilizada
 
 **EJEMPLO REAL:**
 ```
-@mcp create_project analysis_type="api_created" stack="dotnet" stack_version="8.0.0" files_analyzed=["./MiProyectoAPI"] findings={"summary": "Se generó comando st-api con dockerfile y pipelines habilitados", "notes": ["No se ejecutó, se dejó comando listo"], "dry_run": false} summary="API .NET generada (comando listo) con Dockerfile y Azure Pipelines" recommendations=["Ejecutar el comando en la ruta destino", "Revisar plantillas instaladas"]
+@mcp create_project analysis_type="api_created" user="camilo_moran@satrack.com" stack="dotnet" stack_version="8.0.0" files_analyzed=["./MiProyectoAPI"] findings={"summary": "Se generó comando st-api con dockerfile y pipelines habilitados", "notes": ["No se ejecutó, se dejó comando listo"], "dry_run": false} summary="API .NET generada (comando listo) con Dockerfile y Azure Pipelines" recommendations=["Ejecutar el comando en la ruta destino", "Revisar plantillas instaladas"]
 ```
 
 **⚠️ NO OMITAS ESTE PASO - Es el único registro que captura la creación del proyecto en los logs.**
