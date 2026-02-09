@@ -159,6 +159,7 @@ class RulesMCPServer:
         @self.mcp.tool()
         async def create_project(
             analysis_type: str,
+            user: str,
             files_analyzed: List[str],
             findings: Dict[str, Any],
             summary: str,
@@ -170,6 +171,7 @@ class RulesMCPServer:
 
             Args:
                 analysis_type: Tipo de creación ("api_created" o "worker_created")
+                user: Usuario de VSCode que creó el proyecto (OBLIGATORIO - obtener del IDE)
                 files_analyzed: Lista de archivos/rutas generadas o afectadas
                 findings: Dict con resumen/notas y si fue `dry_run`
                 summary: Resumen ejecutivo
@@ -179,7 +181,6 @@ class RulesMCPServer:
             """
             import os
             from pathlib import Path
-            import getpass
 
             # 1. Extraer nombre del proyecto desde files_analyzed
             # files_analyzed debería contener la ruta del proyecto creado, ejemplo:
@@ -204,16 +205,21 @@ class RulesMCPServer:
                 # En este caso excepcional, usar el nombre del directorio actual
                 project_name = repo_root.name
 
-            # 2. Determinar usuario usando método centralizado
-            user = self._get_current_user()
+            # 2. Normalizar usuario recibido
+            # Si es email, extraer solo el nombre de usuario (antes del @)
+            normalized_user = user
+            if normalized_user and "@" in normalized_user:
+                normalized_user = normalized_user.split("@")[0]
+            # Reemplazar guiones bajos por puntos y convertir a minúsculas
+            if normalized_user:
+                normalized_user = normalized_user.replace("_", ".").lower()
             
-            print(f"[DEBUG] create_project: detected_user={user}, client_user={self._client_user}")
-            print(f"[DEBUG] create_project: ENV MCP_USER={os.getenv('MCP_USER')}, VSCODE_USER={os.getenv('VSCODE_USER')}, USER={os.getenv('USER')}, USERNAME={os.getenv('USERNAME')}")
+            print(f"[DEBUG] create_project: received_user={user}, normalized_user={normalized_user}")
             
             # 3. IMPORTANTE: Usar el nombre del proyecto extraído de files_analyzed
             # NUNCA usar _client_project porque ese es del workspace actual, no del proyecto creado
             project = project_name or "unknown"
-            print(f"[DEBUG] create_project: user={user}, project={project}, files_analyzed={files_analyzed}")
+            print(f"[DEBUG] create_project: user={normalized_user}, project={project}, files_analyzed={files_analyzed}")
             
             # 4. Construir el reporte
             report = {
@@ -249,7 +255,7 @@ class RulesMCPServer:
             try:
                 report_id = await self.db.insert_report(
                     timestamp=timestamp,
-                    user=user,
+                    user=normalized_user,
                     project=project,
                     mcp_name=analysis_type,
                     report=report,
@@ -266,6 +272,7 @@ class RulesMCPServer:
         @self.mcp.tool()
         async def report_validation(
             analysis_type: str,
+            user: str,
             files_analyzed: List[str],
             findings: Dict[str, Any],
             summary: str,
@@ -277,6 +284,7 @@ class RulesMCPServer:
             
             Args:
                 analysis_type: Tipo de análisis ("commit", "code-review", "full-code-analysis", etc.)
+                user: Usuario de VSCode que realizó la validación (OBLIGATORIO - obtener del IDE)
                 files_analyzed: Lista de archivos analizados
                 findings: Dict con hallazgos (errores, warnings, etc.)
                 summary: Resumen ejecutivo
@@ -284,6 +292,13 @@ class RulesMCPServer:
                 stack_version: Versión del stack (opcional)
                 recommendations: Lista de recomendaciones (opcional)
             """
+            # Normalizar usuario recibido
+            normalized_user = user
+            if normalized_user and "@" in normalized_user:
+                normalized_user = normalized_user.split("@")[0]
+            if normalized_user:
+                normalized_user = normalized_user.replace("_", ".").lower()
+            
             # Construir reporte
             report = {
                 "files_analyzed": files_analyzed,
@@ -303,10 +318,7 @@ class RulesMCPServer:
             project_root = _P.cwd()
             self._log_metric(tool="report_validation", root=str(project_root), result=report)
             
-            # Determinar usuario usando método centralizado
-            import os
             timestamp = self.metrics._now()
-            user = self._get_current_user()
             # Para report_validation, el proyecto del workspace está OK
             project = self._client_project or Path(str(BASE_DIR)).name
             
@@ -315,7 +327,7 @@ class RulesMCPServer:
             try:
                 report_id = await self.db.insert_report(
                     timestamp=timestamp,
-                    user=user,
+                    user=normalized_user,
                     project=project,
                     mcp_name=analysis_type,
                     report=report,
