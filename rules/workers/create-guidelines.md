@@ -1,5 +1,17 @@
 # Guía de creación - Worker .NET (st-worker)
 
+## 🚫 PROHIBICIONES ABSOLUTAS
+
+**DESPUÉS de crear el proyecto, NUNCA:**
+- ❌ Renombrar carpetas (ej: `notification-service.Worker` NO → `notification.service.Worker`)
+- ❌ Modificar archivos .csproj o .sln
+- ❌ Cambiar guiones por puntos o guiones bajos
+- ❌ "Normalizar" o "corregir" nombres generados
+
+**La plantilla genera todo correctamente. NO tocar.**
+
+---
+
 ## Prerrequisitos
 - .NET SDK instalado y actualizado.
 - Git (opcional pero recomendado).
@@ -44,15 +56,15 @@ Usa la herramienta MCP para consultar todos los flags:
 
 ## Comando básico recomendado
 
-Para la mayoría de los casos, usa el comando simple:
+Para la mayoría de los casos, usa el comando con configuración automática:
 
 ```bash
-dotnet new st-worker -n <nombre-proyecto> -o <RutaDeSalida>
+dotnet new st-worker -n <nombre-proyecto> -o <RutaDeSalida> --image-name "<nombre-proyecto>"
 ```
 
 **Ejemplo:**
 ```bash
-dotnet new st-worker -n notification-service -o ./projects
+dotnet new st-worker -n notification-service -o ./projects --image-name "notification-service"
 ```
 
 La plantilla incluye por defecto:
@@ -81,7 +93,16 @@ Solo agrega opciones adicionales si necesitas cambiar estos valores por defecto.
 - `-ap, --azure-pipelines`: Agrega pipeline YAML (predeterminado: true).
 - `-ekafka, --enable-kafka`: Habilita configuración para Kafka (predeterminado: false).
 - `-demo`: Incluye archivos de ejemplo (predeterminado: false).
-- `-imgn, --image-name`: Nombre de la imagen para el pipeline (predeterminado: image-name).
+
+## ⚠️ Opciones de configuración (OBLIGATORIAS)
+
+Este flag DEBE incluirse SIEMPRE con valor derivado del nombre del proyecto:
+
+| Flag | Valor | Descripción |
+|------|-------|-------------|
+| `-imgn, --image-name` | `<nombre-proyecto>` | Nombre de la imagen Docker para el pipeline |
+
+**❌ NUNCA omitir este flag** - Si se omite, queda el valor por defecto "image-name" literal.
 
 ## 🛠️ Construir comando con validación
 

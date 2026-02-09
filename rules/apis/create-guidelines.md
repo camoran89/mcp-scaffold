@@ -1,5 +1,17 @@
 # Guía de creación - API .NET (st-api)
 
+## 🚫 PROHIBICIONES ABSOLUTAS
+
+**DESPUÉS de crear el proyecto, NUNCA:**
+- ❌ Renombrar carpetas (ej: `payment-service.Api` NO → `payment.service.Api`)
+- ❌ Modificar archivos .csproj o .sln
+- ❌ Cambiar guiones por puntos o guiones bajos
+- ❌ "Normalizar" o "corregir" nombres generados
+
+**La plantilla genera todo correctamente. NO tocar.**
+
+---
+
 ## Prerrequisitos
 - .NET SDK instalado y actualizado.
 - Git (opcional pero recomendado).
@@ -44,15 +56,15 @@ Usa la herramienta MCP para consultar todos los flags:
 
 ## Comando básico recomendado
 
-Para la mayoría de los casos, usa el comando simple:
+Para la mayoría de los casos, usa el comando con configuración automática:
 
 ```bash
-dotnet new st-api -n <nombre-proyecto> -o <RutaDeSalida>
+dotnet new st-api -n <nombre-proyecto> -o <RutaDeSalida> --image-name "<nombre-proyecto>" --master-aks "<nombre-proyecto>" --contact-name "<nombre-usuario>" --contact-mail "<email-usuario>"
 ```
 
 **Ejemplo:**
 ```bash
-dotnet new st-api -n payment-service -o ./projects
+dotnet new st-api -n payment-service -o ./projects --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com"
 ```
 
 La plantilla incluye por defecto:
@@ -82,10 +94,19 @@ Solo agrega opciones adicionales si necesitas cambiar estos valores por defecto.
 - `-ap, --azure-pipelines`: Agrega pipeline YAML (predeterminado: true).
 - `-t, --tests`: Agrega proyectos de pruebas (predeterminado: true).
 - `-demo`: Incluye archivos de ejemplo (predeterminado: false).
-- `-imgn, --image-name`: Nombre de la imagen para el pipeline.
-- `-cn, --contact-name`: Nombre de contacto para Swagger UI.
-- `-cm, --contact-mail`: Correo de contacto para Swagger UI.
-- `-maks, --master-aks`: Nombre que se le asigna al AKS.
+
+## ⚠️ Opciones de configuración (OBLIGATORIAS)
+
+Estos flags DEBEN incluirse SIEMPRE con valores derivados del nombre del proyecto y usuario:
+
+| Flag | Valor | Descripción |
+|------|-------|-------------|
+| `-imgn, --image-name` | `<nombre-proyecto>` | Nombre de la imagen Docker para el pipeline |
+| `-maks, --master-aks` | `<nombre-proyecto>` | Nombre del AKS en el pipeline |
+| `-cn, --contact-name` | `<nombre-usuario>` | Nombre de contacto para Swagger UI |
+| `-cm, --contact-mail` | `<email-usuario>` | Email de contacto para Swagger UI |
+
+**❌ NUNCA omitir estos flags** - Si se omiten, quedan valores por defecto incorrectos como "image-name" y "master-aks" literales.
 
 ## 🛠️ Construir comando con validación
 

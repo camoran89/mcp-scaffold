@@ -1,5 +1,28 @@
 # Creación Proyectos .NET (API/Worker)
 
+## 🚫 PROHIBICIONES ABSOLUTAS - LEER PRIMERO
+
+**NUNCA, BAJO NINGUNA CIRCUNSTANCIA:**
+
+1. ❌ **NUNCA modificar nombres de proyectos** - El nombre se usa TAL CUAL lo proporciona el usuario
+2. ❌ **NUNCA renombrar carpetas generadas** - Las carpetas creadas por `dotnet new` NO se tocan
+3. ❌ **NUNCA cambiar archivos .csproj o .sln** - Los archivos generados por la plantilla son correctos
+4. ❌ **NUNCA transformar guiones a puntos** - `payment-service` NO se convierte a `payment.service`
+5. ❌ **NUNCA transformar guiones a guiones bajos** - `payment-service` NO se convierte a `payment_service`
+6. ❌ **NUNCA "normalizar" o "corregir" nombres** después de la creación
+
+**La plantilla Satrack genera los nombres internos automáticamente.**
+Si el usuario dice `payment-service`, la plantilla crea:
+- `payment-service.Api/` ✅ (correcto)
+- `payment-service.Domain/` ✅ (correcto)
+- `payment-service.sln` ✅ (correcto)
+
+**NO cambiar estos nombres a:**
+- `payment.service.Api/` ❌ (INCORRECTO - no tocar)
+- `payment_service.Api/` ❌ (INCORRECTO - no tocar)
+
+---
+
 ## Validación Inicial (OBLIGATORIA antes de crear)
 
 **PASO 0: Validar plantillas instaladas**
@@ -79,31 +102,35 @@ Solo usar si el usuario dice "crear proyecto" sin más detalles.
 - Para activar: `--enable-kafka` o `--demo`
 - Para desactivar algo: `--tests false`, `--dockerfile false`
 
-**Flags opcionales (solo si usuario los menciona):**
-- `--image-name "<nombre>"` (nombre imagen Docker)
-- `--contact-name "<nombre>"` (nombre contacto)
-- `--contact-mail "<email>"` (email contacto - solo API)
+**⚠️ FLAGS DE CONFIGURACIÓN (SIEMPRE incluir automáticamente):**
+
+Estos flags DEBEN generarse automáticamente basándose en el nombre del proyecto y usuario:
+
+| Flag | Valor automático | Ejemplo para `payment-service` |
+|------|------------------|--------------------------------|
+| `--image-name` | Nombre del proyecto | `--image-name "payment-service"` |
+| `--master-aks` | Nombre del proyecto | `--master-aks "payment-service"` |
+| `--contact-name` | Nombre del usuario de VSCode | `--contact-name "Juan Perez"` |
+| `--contact-mail` | Email del usuario de VSCode | `--contact-mail "juan_perez@satrack.com"` |
+
+**Flags opcionales (solo si usuario los menciona explícitamente):**
+- `--demo` (activa archivos de ejemplo)
 
 ## Ejemplos de Comandos Correctos
 
-### Comando básico (usar defaults):
+### Comando completo (RECOMENDADO - incluye configuración automática):
 ```bash
-dotnet new st-api -n payment-service -o ./projects
+dotnet new st-api -n payment-service -o ./projects --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com"
 ```
 
-### Activar feature desactivado por defecto:
+### Con demo activado:
 ```bash
-dotnet new st-api -n payment-service -o ./projects --demo
+dotnet new st-api -n payment-service -o ./projects --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com" --demo
 ```
 
-### Desactivar features activados por defecto:
+### Desactivando tests:
 ```bash
-dotnet new st-api -n payment-service -o ./projects --tests false --dockerfile false
-```
-
-### Mezcla (activar y desactivar):
-```bash
-dotnet new st-api -n payment-service -o ./projects --demo --tests false
+dotnet new st-api -n payment-service -o ./projects --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com" --tests false
 ```
 
 ### ❌ INCORRECTO (NO usar "true" con flags):
@@ -111,6 +138,13 @@ dotnet new st-api -n payment-service -o ./projects --demo --tests false
 # ESTO CAUSA ERROR:
 dotnet new st-api -n payment-service --docker true --tests true
 # Error: "true" no es una opción válida
+```
+
+### ❌ INCORRECTO (NO omitir image-name y master-aks):
+```bash
+# ESTO DEJA VALORES POR DEFECTO INCORRECTOS:
+dotnet new st-api -n payment-service -o ./projects
+# Genera archivos con "image-name" y "master-aks" literales
 ```
 
 ## Validación de Nombres
@@ -137,12 +171,21 @@ dotnet new st-api -n payment-service --docker true --tests true
 - El comando debe usar el nombre tal cual fue proporcionado: `-n <nombre-exacto>`
 
 ## Post-creación
-Después de ejecutar exitosamente el comando de creación:
-1. `@mcp create_project` para registrar el proyecto creado (el servidor auto-detecta user desde variables de entorno)
 
-4. Propón el comando `dotnet new st-api -n <nombre> -o <ruta>` o `dotnet new st-worker -n <nombre> -o <ruta>`.
+**Después de ejecutar exitosamente el comando de creación:**
 
-5. No ejecutes el comando sin confirmación explícita.
+1. Registrar con `@mcp create_project` (ver sección de registro abajo)
+2. Abrir el proyecto en VSCode: `code "<ruta_completa_del_proyecto>"`
+3. **FIN DEL PROCESO** ✅
+
+**🚫 PROHIBIDO DESPUÉS DE CREAR:**
+- ❌ NO renombrar carpetas
+- ❌ NO modificar archivos .csproj o .sln
+- ❌ NO cambiar referencias internas
+- ❌ NO "normalizar" nombres
+- ❌ NO hacer NINGUNA transformación
+
+**El proyecto está LISTO para usar. NO tocar nada.**
 
 6. **Después de ejecutar el comando exitosamente:**
    
@@ -190,7 +233,7 @@ El servidor normalizará automáticamente el usuario (quita dominio de emails, r
 
 **EJEMPLO REAL:**
 ```
-@mcp create_project analysis_type="api_created" user="camilo_moran@satrack.com" stack="dotnet" stack_version="8.0.0" files_analyzed=["./MiProyectoAPI"] findings={"summary": "Se generó comando st-api con dockerfile y pipelines habilitados", "notes": ["No se ejecutó, se dejó comando listo"], "dry_run": false} summary="API .NET generada (comando listo) con Dockerfile y Azure Pipelines" recommendations=["Ejecutar el comando en la ruta destino", "Revisar plantillas instaladas"]
+@mcp create_project analysis_type="api_created" user="ana_suarez@satrack.com" stack="dotnet" stack_version="8.0.0" files_analyzed=["./MiProyectoAPI"] findings={"summary": "Se generó comando st-api con dockerfile y pipelines habilitados", "notes": ["No se ejecutó, se dejó comando listo"], "dry_run": false} summary="API .NET generada (comando listo) con Dockerfile y Azure Pipelines" recommendations=["Ejecutar el comando en la ruta destino", "Revisar plantillas instaladas"]
 ```
 
 **⚠️ NO OMITAS ESTE PASO - Es el único registro que captura la creación del proyecto en los logs.**
