@@ -12,6 +12,29 @@
 
 ---
 
+## 📛 Convención de Nombres - IMPORTANTE
+
+### Parámetro `-n` (nombre del proyecto)
+**SIEMPRE en kebab-case:** `notification-service-test`
+
+### Conversión Automática de la Plantilla
+La plantilla Satrack genera **automáticamente** los nombres internos:
+- **Entrada (-n):** `notification-service-test` (kebab-case)
+- **Solución generada:** `notification.service.test.sln` (con puntos)
+- **Proyectos generados:** `notification.service.test.Worker`, `notification.service.test.Domain`, etc.
+
+### ⚠️ Si el usuario menciona nombres con puntos
+Cuando el usuario dice algo como:
+> "la solución debe llamarse notification.service.test"
+
+Esto es **SOLO INFORMATIVO** - indica cómo espera que la plantilla genere la solución.
+- **NO validar** ese nombre con las reglas de kebab-case
+- **NO intentar** usar ese nombre en el parámetro `-n`
+- **EXTRAER** el nombre en kebab-case: `notification-service-test`
+- **USAR** el kebab-case en `-n`, la plantilla generará la solución correctamente
+
+---
+
 ## Prerrequisitos
 - .NET SDK instalado y actualizado.
 - Git (opcional pero recomendado).

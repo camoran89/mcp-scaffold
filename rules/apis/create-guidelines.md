@@ -12,6 +12,36 @@
 
 ---
 
+## 📛 Convención de Nombres - IMPORTANTE
+
+### Parámetro `-n` (nombre del proyecto)
+**SIEMPRE en kebab-case:** `payment-service-test-local`
+
+### Conversión Automática de la Plantilla
+La plantilla Satrack genera **automáticamente** los nombres internos:
+- **Entrada (-n):** `payment-service-test-local` (kebab-case)
+- **Solución generada:** `payment.service.test.local.sln` (con puntos)
+- **Proyectos generados:** `payment.service.test.local.Api`, `payment.service.test.local.Domain`, etc.
+
+### ⚠️ Si el usuario menciona nombres con puntos
+Cuando el usuario dice algo como:
+> "la solución debe llamarse payment.service.test.local"
+
+Esto es **SOLO INFORMATIVO** - indica cómo espera que la plantilla genere la solución.
+- **NO validar** ese nombre con las reglas de kebab-case
+- **NO intentar** usar ese nombre en el parámetro `-n`
+- **EXTRAER** el nombre en kebab-case: `payment-service-test-local`
+- **USAR** el kebab-case en `-n`, la plantilla generará la solución correctamente
+
+**Ejemplo de prompt del usuario:**
+> "Crear API payment-service-test-local, la solución debe ser payment.service.test.local"
+
+**Interpretación correcta:**
+- Nombre para `-n`: `payment-service-test-local` ✅
+- La plantilla generará: `payment.service.test.local.sln` automáticamente ✅
+
+---
+
 ## Prerrequisitos
 - .NET SDK instalado y actualizado.
 - Git (opcional pero recomendado).

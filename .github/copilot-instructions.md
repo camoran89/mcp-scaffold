@@ -7,11 +7,37 @@
 1. ❌ **NUNCA modificar nombres de proyectos** - Usar TAL CUAL lo proporciona el usuario
 2. ❌ **NUNCA renombrar carpetas generadas** - Las carpetas creadas por `dotnet new` NO se tocan
 3. ❌ **NUNCA cambiar archivos .csproj o .sln** - Los archivos generados son correctos
-4. ❌ **NUNCA transformar guiones a puntos** - `payment-service` NO → `payment.service`
-5. ❌ **NUNCA transformar guiones a guiones bajos** - `payment-service` NO → `payment_service`
-6. ❌ **NUNCA "normalizar" o "corregir" nombres** después de la creación
+4. ❌ **NUNCA "normalizar" o "corregir" nombres** después de la creación
 
 **La plantilla Satrack genera los nombres internos automáticamente.**
+
+---
+
+## 📛 Convención de Nombres - CRÍTICO
+
+### Parámetro `-n` SIEMPRE en kebab-case
+El parámetro `-n` del comando `dotnet new` DEBE ser en kebab-case: `payment-service-test-local`
+
+### La Plantilla Convierte Automáticamente
+- **Entrada (-n):** `payment-service-test-local` (kebab-case)
+- **Solución generada:** `payment.service.test.local.sln` (con puntos)
+- **Proyectos generados:** `payment.service.test.local.Api`, etc.
+
+### ⚠️ Si el usuario menciona nombres con puntos
+Cuando el usuario dice:
+> "la solución debe llamarse payment.service.test.local"
+
+Esto es **SOLO INFORMATIVO** - NO es el nombre para `-n`
+- **NO validar** ese nombre con las reglas de kebab-case
+- **NO intentar** usar ese nombre en el parámetro `-n`
+- **EXTRAER** el nombre en kebab-case: `payment-service-test-local`
+- **USAR** el kebab-case en `-n`
+
+**Ejemplo:**
+> "Crear API payment-service-test-local, la solución debe ser payment.service.test.local"
+
+Nombre para `-n`: `payment-service-test-local` ✅
+La plantilla generará: `payment.service.test.local.sln` automáticamente ✅
 
 ---
 
@@ -136,6 +162,8 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 ### 2. Validación de Nombres (OBLIGATORIA)
 🚨 **Formato obligatorio kebab-case**: `my-api`, `payment-service`, `user-management-api`
 - Ejecutar `validate_project_name(name)` ANTES de crear
+- **⚠️ Solo validar el nombre kebab-case que irá en `-n`, NO nombres con puntos**
+- Si el usuario menciona un nombre con puntos (ej: "la solución debe ser payment.service.test.local"), es SOLO INFORMATIVO - la plantilla lo genera automáticamente
 - Si `is_valid: false`: **DETENER el proceso** y mostrar solo los errores
 - **NUNCA modificar, corregir o sugerir nombres alternativos automáticamente**
 - **NUNCA convertir guiones a guiones bajos o hacer cualquier transformación**
