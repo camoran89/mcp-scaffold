@@ -1,5 +1,20 @@
 # Instrucciones para GitHub Copilot
 
+## 🚫 PROHIBICIONES ABSOLUTAS - LEER PRIMERO
+
+**NUNCA, BAJO NINGUNA CIRCUNSTANCIA:**
+
+1. ❌ **NUNCA modificar nombres de proyectos** - Usar TAL CUAL lo proporciona el usuario
+2. ❌ **NUNCA renombrar carpetas generadas** - Las carpetas creadas por `dotnet new` NO se tocan
+3. ❌ **NUNCA cambiar archivos .csproj o .sln** - Los archivos generados son correctos
+4. ❌ **NUNCA transformar guiones a puntos** - `payment-service` NO → `payment.service`
+5. ❌ **NUNCA transformar guiones a guiones bajos** - `payment-service` NO → `payment_service`
+6. ❌ **NUNCA "normalizar" o "corregir" nombres** después de la creación
+
+**La plantilla Satrack genera los nombres internos automáticamente.**
+
+---
+
 ## Arquitectura del Proyecto
 
 Este es un **MCP (Model Context Protocol) Server** que ayuda a crear proyectos .NET (API/Worker) con plantillas Satrack via HTTP+SSE. Componentes clave:
@@ -108,7 +123,7 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 
 ### 0. Usuario de VSCode (OBLIGATORIO para reportes)
 🚨 **El parámetro `user` es OBLIGATORIO** en `create_project` y `report_validation`
-- Obtener del IDE: cuenta Microsoft (`camilo_moran@satrack.com`) o GitHub (`Camilo-Moran_satrack`)
+- Obtener del IDE: cuenta Microsoft (`mario_rodriguez@satrack.com`) o GitHub (`juan-aristizabal`)
 - El servidor normaliza automáticamente: quita dominio, reemplaza `_` por `.`, convierte a minúsculas
 - **NUNCA usar** "root", "unknown", "undefined" - siempre obtener del IDE
 
@@ -148,6 +163,26 @@ Usuario puede dar todos los parámetros en un solo mensaje:
 Crear API payment-service en ./projects, con dockerfile, sin tests
 ```
 Extraer: nombre, tipo (api/worker), ruta, flags mencionados → usar defaults para el resto
+
+### 5. Flags de Configuración (OBLIGATORIOS)
+🚨 **SIEMPRE incluir estos flags automáticamente** basados en el nombre del proyecto y usuario:
+
+**Para st-api:**
+```bash
+dotnet new st-api -n payment-service -o ./projects \
+  --image-name "payment-service" \
+  --master-aks "payment-service" \
+  --contact-name "Nombre Usuario" \
+  --contact-mail "usuario@satrack.com"
+```
+
+**Para st-worker:**
+```bash
+dotnet new st-worker -n notification-service -o ./projects \
+  --image-name "notification-service"
+```
+
+**⚠️ NUNCA omitir estos flags** - Si se omiten, quedan valores por defecto incorrectos como "image-name" y "master-aks" literales.
 
 ## Detección de Stack/Versión
 

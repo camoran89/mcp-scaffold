@@ -141,6 +141,13 @@ ST_API_FLAGS = [
         flag_type=FlagType.STRING,
         default_value="user@satrack.com"
     ),
+    TemplateFlag(
+        name="master-aks",
+        short_name="maks",
+        description="The MasterAks name to use in pipeline template",
+        flag_type=FlagType.STRING,
+        default_value="master-aks"
+    ),
 ]
 
 
