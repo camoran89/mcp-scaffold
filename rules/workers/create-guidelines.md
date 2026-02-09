@@ -12,14 +12,13 @@
 
 ---
 
-## 📛 Convención de Nombres - IMPORTANTE
+## 📛 Nombres de Proyectos
 
-### Parámetro `-n` (nombre del proyecto)
-**SIEMPRE en kebab-case:** `notification-service-test`
+**El nombre del proyecto se usa TAL CUAL el usuario lo especifique.**
 
 ### Conversión Automática de la Plantilla
 La plantilla Satrack genera **automáticamente** los nombres internos:
-- **Entrada (-n):** `notification-service-test` (kebab-case)
+- **Entrada (-n):** `notification-service-test` (cualquier formato)
 - **Solución generada:** `notification.service.test.sln` (con puntos)
 - **Proyectos generados:** `notification.service.test.Worker`, `notification.service.test.Domain`, etc.
 
@@ -28,10 +27,9 @@ Cuando el usuario dice algo como:
 > "la solución debe llamarse notification.service.test"
 
 Esto es **SOLO INFORMATIVO** - indica cómo espera que la plantilla genere la solución.
-- **NO validar** ese nombre con las reglas de kebab-case
+- **NO validar** ese nombre
 - **NO intentar** usar ese nombre en el parámetro `-n`
-- **EXTRAER** el nombre en kebab-case: `notification-service-test`
-- **USAR** el kebab-case en `-n`, la plantilla generará la solución correctamente
+- **USAR** el nombre que el usuario dé para `-n` TAL CUAL
 
 ---
 
@@ -54,22 +52,6 @@ Si las plantillas no están instaladas o necesitan actualización:
 @mcp install_templates
 ```
 
-### 2. Validar nombre del proyecto
-
-**FORMATO OBLIGATORIO: kebab-case**
-- ✅ Válido: `my-worker`, `notification-service`, `data-processor`
-- ❌ Inválido: `My_Worker`, `MyWorker`, `my_worker`, `myWorker`
-
-**Validar antes de continuar:**
-```
-@mcp validate_project_name name="<nombre>"
-```
-
-**Si el nombre es inválido:**
-- Mostrar ÚNICAMENTE los errores del validador
-- **DETENER el proceso** - No continuar hasta que el usuario corrija el nombre
-- **PROHIBIDO: modificar, sugerir, o mostrar cómo debería ser el nombre correcto**
-
 ## 🔍 Ver todos los flags disponibles
 
 Usa la herramienta MCP para consultar todos los flags:
@@ -82,12 +64,16 @@ Usa la herramienta MCP para consultar todos los flags:
 Para la mayoría de los casos, usa el comando con configuración automática:
 
 ```bash
-dotnet new st-worker -n <nombre-proyecto> -o <RutaDeSalida> --image-name "<nombre-proyecto>"
+dotnet new st-worker -n <nombre-proyecto> -o <RutaDeSalida>/<nombre-proyecto> --image-name "<nombre-proyecto>"
 ```
+
+**⚠️ CRÍTICO: El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta:**
+- ✅ Correcto: `-o ./projects/notification-service`
+- ❌ Incorrecto: `-o ./projects` (esto mete TODOS los archivos directamente en ./projects)
 
 **Ejemplo:**
 ```bash
-dotnet new st-worker -n notification-service -o ./projects --image-name "notification-service"
+dotnet new st-worker -n notification-service -o ./projects/notification-service --image-name "notification-service"
 ```
 
 La plantilla incluye por defecto:

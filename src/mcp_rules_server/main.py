@@ -9,7 +9,6 @@ from .agents_flow import AgentFlowLoader
 from .config import BASE_DIR
 from .rules_loader import RuleLoader
 from .stack_detector import StackDetector
-from .name_validator import ProjectNameValidator
 from .template_validator import TemplateValidator
 
 
@@ -121,21 +120,6 @@ class RulesMCPServer:
             return self._identify(user, ip, project)
         
         @self.mcp.tool()
-        def validate_project_name(name: str) -> Dict[str, Any]:
-            """
-            Valida el nombre del proyecto según convenciones Satrack (kebab-case).
-            
-            Retorna:
-            - is_valid: True si el nombre cumple las reglas
-            - name: Nombre original SIN MODIFICAR
-            - issues: Lista de problemas encontrados
-            
-            ⚠️ CRÍTICO: Este validador NO modifica el nombre ni genera sugerencias.
-            Solo informa si es válido o no. Si es inválido, el usuario DEBE corregirlo manualmente.
-            """
-            return ProjectNameValidator.validate(name)
-        
-        @self.mcp.tool()
         def validate_templates() -> Dict[str, Any]:
             """
             Valida e instala automáticamente las plantillas Satrack (st-api, st-worker) desde:
@@ -159,10 +143,10 @@ class RulesMCPServer:
         @self.mcp.tool()
         async def create_project(
             analysis_type: str,
-            user: str,
             files_analyzed: List[str],
             findings: Dict[str, Any],
             summary: str,
+            user: Optional[str] = None,
             stack: Optional[str] = None,
             stack_version: Optional[str] = None,
             recommendations: Optional[List[str]] = None
@@ -171,10 +155,10 @@ class RulesMCPServer:
 
             Args:
                 analysis_type: Tipo de creación ("api_created" o "worker_created")
-                user: Usuario de VSCode que creó el proyecto (OBLIGATORIO - obtener del IDE)
                 files_analyzed: Lista de archivos/rutas generadas o afectadas
                 findings: Dict con resumen/notas y si fue `dry_run`
                 summary: Resumen ejecutivo
+                user: Usuario (opcional - se detecta automáticamente del sistema si no se proporciona)
                 stack: Stack detectado (ej: "dotnet")
                 stack_version: Versión del SDK/plantilla si aplica
                 recommendations: Lista de recomendaciones
@@ -205,12 +189,18 @@ class RulesMCPServer:
                 # En este caso excepcional, usar el nombre del directorio actual
                 project_name = repo_root.name
 
-            # 2. Normalizar usuario recibido
-            # Si es email, extraer solo el nombre de usuario (antes del @)
-            normalized_user = user
+            # 2. Detectar usuario automáticamente si no se proporciona o es genérico
+            GENERIC_USERS = {"vscode-user", "user", "unknown", "root", "undefined", "<usuario_vscode>", ""}
+            raw_user = user.strip() if user else ""
+            if not raw_user or raw_user.lower() in GENERIC_USERS:
+                # Usar detección automática del sistema
+                raw_user = self._get_current_user()
+                print(f"[DEBUG] create_project: user was generic/empty, auto-detected: {raw_user}")
+            
+            # Normalizar usuario: quitar dominio de email, reemplazar _ por ., lowercase
+            normalized_user = raw_user
             if normalized_user and "@" in normalized_user:
                 normalized_user = normalized_user.split("@")[0]
-            # Reemplazar guiones bajos por puntos y convertir a minúsculas
             if normalized_user:
                 normalized_user = normalized_user.replace("_", ".").lower()
             
