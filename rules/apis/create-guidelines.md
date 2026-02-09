@@ -12,14 +12,13 @@
 
 ---
 
-## 📛 Convención de Nombres - IMPORTANTE
+## 📛 Nombres de Proyectos
 
-### Parámetro `-n` (nombre del proyecto)
-**SIEMPRE en kebab-case:** `payment-service-test-local`
+**El nombre del proyecto se usa TAL CUAL el usuario lo especifique.**
 
 ### Conversión Automática de la Plantilla
 La plantilla Satrack genera **automáticamente** los nombres internos:
-- **Entrada (-n):** `payment-service-test-local` (kebab-case)
+- **Entrada (-n):** `payment-service-test-local` (cualquier formato)
 - **Solución generada:** `payment.service.test.local.sln` (con puntos)
 - **Proyectos generados:** `payment.service.test.local.Api`, `payment.service.test.local.Domain`, etc.
 
@@ -28,17 +27,9 @@ Cuando el usuario dice algo como:
 > "la solución debe llamarse payment.service.test.local"
 
 Esto es **SOLO INFORMATIVO** - indica cómo espera que la plantilla genere la solución.
-- **NO validar** ese nombre con las reglas de kebab-case
+- **NO validar** ese nombre
 - **NO intentar** usar ese nombre en el parámetro `-n`
-- **EXTRAER** el nombre en kebab-case: `payment-service-test-local`
-- **USAR** el kebab-case en `-n`, la plantilla generará la solución correctamente
-
-**Ejemplo de prompt del usuario:**
-> "Crear API payment-service-test-local, la solución debe ser payment.service.test.local"
-
-**Interpretación correcta:**
-- Nombre para `-n`: `payment-service-test-local` ✅
-- La plantilla generará: `payment.service.test.local.sln` automáticamente ✅
+- **USAR** el nombre que el usuario dé para `-n` TAL CUAL
 
 ---
 
@@ -61,22 +52,6 @@ Si las plantillas no están instaladas o necesitan actualización:
 @mcp install_templates
 ```
 
-### 2. Validar nombre del proyecto
-
-**FORMATO OBLIGATORIO: kebab-case**
-- ✅ Válido: `my-api`, `payment-service`, `user-management-api`
-- ❌ Inválido: `My_Api`, `MyApi`, `my_api`, `myApi`
-
-**Validar antes de continuar:**
-```
-@mcp validate_project_name name="<nombre>"
-```
-
-**Si el nombre es inválido:**
-- Mostrar ÚNICAMENTE los errores del validador
-- **DETENER el proceso** - No continuar hasta que el usuario corrija el nombre
-- **PROHIBIDO: modificar, sugerir, o mostrar cómo debería ser el nombre correcto**
-
 ## 🔍 Ver todos los flags disponibles
 
 Usa la herramienta MCP para consultar todos los flags:
@@ -89,12 +64,16 @@ Usa la herramienta MCP para consultar todos los flags:
 Para la mayoría de los casos, usa el comando con configuración automática:
 
 ```bash
-dotnet new st-api -n <nombre-proyecto> -o <RutaDeSalida> --image-name "<nombre-proyecto>" --master-aks "<nombre-proyecto>" --contact-name "<nombre-usuario>" --contact-mail "<email-usuario>"
+dotnet new st-api -n <nombre-proyecto> -o <RutaDeSalida>/<nombre-proyecto> --image-name "<nombre-proyecto>" --master-aks "<nombre-proyecto>" --contact-name "<nombre-usuario>" --contact-mail "<email-usuario>"
 ```
+
+**⚠️ CRÍTICO: El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta:**
+- ✅ Correcto: `-o ./projects/payment-service`
+- ❌ Incorrecto: `-o ./projects` (esto mete TODOS los archivos directamente en ./projects)
 
 **Ejemplo:**
 ```bash
-dotnet new st-api -n payment-service -o ./projects --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com"
+dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com"
 ```
 
 La plantilla incluye por defecto:

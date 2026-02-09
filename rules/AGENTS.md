@@ -19,30 +19,25 @@ Si el usuario dice `-n payment-service`, la plantilla crea:
 
 ---
 
-## 📛 Convención de Nombres - CRÍTICO
+## 📛 Nombres de Proyectos
 
-### Parámetro `-n` SIEMPRE en kebab-case
-El parámetro `-n` del comando `dotnet new` DEBE ser en kebab-case: `payment-service-test-local`
+**El nombre del proyecto se usa TAL CUAL el usuario lo especifique.**
 
-### La Plantilla Convierte Automáticamente
-- **Entrada (-n):** `payment-service-test-local` (kebab-case)
-- **Solución generada:** `payment.service.test.local.sln` (con puntos)
-- **Proyectos generados:** `payment.service.test.local.Api`, etc.
+- NO hay validación de formato
+- NO hay transformación de ningún tipo
+- El comando usa el nombre EXACTO: `-n <nombre-tal-cual>`
 
-### ⚠️ Si el usuario menciona nombres con puntos
+### Si el usuario menciona nombres con puntos
 Cuando el usuario dice:
 > "la solución debe llamarse payment.service.test.local"
 
-Esto es **SOLO INFORMATIVO** - NO es el nombre para `-n`
-- **NO validar** ese nombre con las reglas de kebab-case
-- **NO intentar** usar ese nombre en el parámetro `-n`
-- **EXTRAER** el nombre en kebab-case: `payment-service-test-local`
-- **USAR** el kebab-case en `-n`
+Esto es **SOLO INFORMATIVO** - la plantilla genera esa conversión automáticamente
+- **USAR** el nombre que el usuario proporcione para `-n` TAL CUAL
 
 **Ejemplo:**
-> "Crear API payment-service-test-local, la solución debe ser payment.service.test.local"
+> "Crear API payment-service-test-local"
 
-Nombre para `-n`: `payment-service-test-local` ✅
+Nombre para `-n`: `payment-service-test-local` (sin modificar) ✅
 La plantilla generará: `payment.service.test.local.sln` automáticamente ✅
 
 ---
@@ -72,9 +67,7 @@ con Dockerfile, sin tests, con demo
 ```
 
 **Parámetros que puedes extraer del prompt:**
-- **Nombre del proyecto**: Validar con `@mcp validate_project_name name="<nombre>"`
-  - ⚠️ Validar SOLO el nombre en kebab-case, NO nombres con puntos que el usuario mencione como referencia
-  - Si no cumple formato kebab-case: DETENER y pedir corrección (NO modificar el nombre)
+- **Nombre del proyecto**: Usar TAL CUAL el usuario lo especifique (sin validación ni transformación)
 - **Tipo**: api o worker (buscar palabras clave: "api", "worker", "service")
 - **Ruta salida**: buscar rutas mencionadas (./path, C:\path, etc.)
   - Si no se menciona → usar `./` por defecto
@@ -93,26 +86,26 @@ con Dockerfile, sin tests, con demo
 - Usar defaults para flags opcionales (según create-guidelines.md)
 
 **Flujo del prompt único:**
-1. Validar nombre con `@mcp validate_project_name` (SOLO el kebab-case, ignorar nombres con puntos)
-2. Si nombre inválido: INFORMAR errores y DETENER (no continuar hasta que corrija)
-3. Extraer todos los parámetros posibles del mensaje
-4. Si falta nombre o tipo: preguntar SOLO esos datos
-5. Construir comando completo con flags extraídos o defaults
-6. Crear carpeta destino: `<ruta>/<nombre_proyecto>`
-7. Mostrar comando completo
-8. Pedir confirmación para ejecutar
-9. Ejecutar y post-procesar (ver sección Post-creación)
+1. Extraer nombre TAL CUAL del mensaje (sin validación)
+2. Extraer todos los parámetros posibles del mensaje
+3. Si falta nombre o tipo: preguntar SOLO esos datos
+4. Construir comando completo con flags extraídos o defaults
+5. **CRÍTICO**: El parámetro `-o` DEBE ser `<ruta>/<nombre_proyecto>` (ej: `-o ./projects/payment-service`)
+6. Mostrar comando completo
+7. Pedir confirmación para ejecutar
+8. Ejecutar y post-procesar (ver sección Post-creación)
 
 ### Opción 2: Flujo Interactivo (si el usuario no proporciona info suficiente)
 
 Solo usar si el usuario dice "crear proyecto" sin más detalles.
 
 **Pasos:**
-1. Nombre proyecto → validar con `@mcp validate_project_name` → si inválido: DETENER
+1. Nombre proyecto → usar TAL CUAL el usuario lo proporcione
 2. ¿API o Worker? → espera respuesta
 3. Ruta salida → usa default si no se proporciona
 4. Flags: usar DEFAULTS (no preguntar a menos que usuario mencione específicamente)
-5. Construir comando → confirmar → ejecutar
+5. **CRÍTICO**: Construir comando con `-o <ruta>/<nombre_proyecto>`
+6. Confirmar → ejecutar
 
 ## Defaults para Flags
 
@@ -145,17 +138,21 @@ Estos flags DEBEN generarse automáticamente basándose en el nombre del proyect
 
 ### Comando completo (RECOMENDADO - incluye configuración automática):
 ```bash
-dotnet new st-api -n payment-service -o ./projects --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com"
+dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com"
 ```
+
+**⚠️ CRÍTICO: El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta:**
+- ✅ Correcto: `-o ./projects/payment-service`
+- ❌ Incorrecto: `-o ./projects` (esto mete TODOS los archivos directamente en ./projects)
 
 ### Con demo activado:
 ```bash
-dotnet new st-api -n payment-service -o ./projects --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com" --demo
+dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com" --demo
 ```
 
 ### Desactivando tests:
 ```bash
-dotnet new st-api -n payment-service -o ./projects --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com" --tests false
+dotnet new st-api -n payment-service -o ./projects/payment-service --image-name "payment-service" --master-aks "payment-service" --contact-name "Juan Perez" --contact-mail "juan_perez@satrack.com" --tests false
 ```
 
 ### ❌ INCORRECTO (NO usar "true" con flags):
@@ -172,28 +169,18 @@ dotnet new st-api -n payment-service -o ./projects
 # Genera archivos con "image-name" y "master-aks" literales
 ```
 
-## Validación de Nombres
+## Nombres de Proyectos
 
-**CRÍTICO**: El nombre del proyecto DEBE seguir formato kebab-case:
-- ✅ Válido: `my-api`, `payment-service`, `user-management-api`
-- ❌ Inválido: `My_Api`, `MyApi`, `my_api`, `myApi`
+**El nombre del proyecto se usa TAL CUAL el usuario lo especifique:**
+- NO se valida el formato
+- NO se transforma (mayúsculas, guiones, etc.)
+- El comando usa el nombre EXACTO: `-n <nombre-exacto>`
 
-**PROHIBIDO mostrar estos ejemplos cuando hay un error de validación.**
-
-**Proceso de validación:**
-1. Llamar `@mcp validate_project_name name="<nombre>"`
-2. Si `is_valid: false`:
-   - Mostrar ÚNICAMENTE los errores encontrados
-   - **DETENER el proceso** hasta que el usuario proporcione un nombre válido
-   - **PROHIBIDO: modificar, corregir, sugerir, o transformar el nombre de cualquier forma**
-   - **PROHIBIDO: mostrar ejemplos de cómo debería ser el nombre correcto**
-   - El usuario debe proporcionar un nuevo nombre válido manualmente
-3. Si `is_valid: true`: continuar con la creación
-
-**⚠️ IMPORTANTE:**
-- Pasar el nombre EXACTAMENTE como el usuario lo especificó al comando
-- NO hacer ninguna transformación (minúsculas, guiones bajos a guiones, etc.)
-- El comando debe usar el nombre tal cual fue proporcionado: `-n <nombre-exacto>`
+**Ejemplo:**
+Si el usuario dice "crear proyecto My_Service", el comando será:
+```bash
+dotnet new st-api -n My_Service -o ./projects/My_Service ...
+```
 
 ## Post-creación
 
@@ -237,7 +224,7 @@ Después de entregar el comando o ejecutar la creación y mostrar la salida al u
 
 **CAMPOS OBLIGATORIOS:**
 - `analysis_type`: Usa solo `api_created` o `worker_created` según el tipo de proyecto
-- `user`: **⚠️ CRÍTICO** - Usuario de VSCode que creó el proyecto. Obtener del IDE (cuenta Microsoft o GitHub logueada). Ejemplos: `juan_perez@satrack.com`, `Mario-Delgado_satrack`
+- `user`: **⚠️ CRÍTICO** - Usuario de VSCode que creó el proyecto. Ver sección "CÓMO OBTENER EL USUARIO" abajo
 - `stack`: Stack/framework detectado (ej: `dotnet`) u otro según corresponda
 - `stack_version`: Versión (detectar de SDK/plantilla si aplica)
 - `files_analyzed`: Lista de archivos o rutas generadas/afectadas (puede ser carpeta raíz si fue un comando listo sin ejecución)
@@ -245,10 +232,18 @@ Después de entregar el comando o ejecutar la creación y mostrar la salida al u
 - `summary`: Resumen ejecutivo en una línea
 - `recommendations`: Lista de recomendaciones (opcional)
 
-**CÓMO OBTENER EL USUARIO DE VSCODE:**
-El agente DEBE obtener el usuario desde el IDE de VSCode. El usuario puede estar logueado con:
-- **Cuenta Microsoft**: ejemplo `juan_perez@dominio.com`
-- **Cuenta GitHub**: ejemplo `Mario-Delgado`
+**🚨 CÓMO OBTENER EL USUARIO DE VSCODE - MUY IMPORTANTE 🚨**
+
+**NUNCA usar valores genéricos** como "vscode-user", "user", "unknown", "root", "<usuario_vscode>", etc.
+
+**Paso 1:** Verificar si tienes acceso al contexto del IDE con la cuenta del usuario.
+**Paso 2:** Si NO tienes acceso programático, **PREGUNTAR AL USUARIO:**
+
+> "Para registrar la creación del proyecto, necesito tu usuario de VSCode.
+> ¿Cuál es tu cuenta de Microsoft o GitHub con la que estás logueado en VSCode?
+> Ejemplo: `juan_perez@satrack.com` o `Mario-Delgado`"
+
+**Paso 3:** Usar el valor que el usuario proporcione.
 
 El servidor normalizará automáticamente el usuario (quita dominio de emails, reemplaza `_` por `.`, convierte a minúsculas).
 

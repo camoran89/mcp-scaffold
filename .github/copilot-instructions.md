@@ -13,13 +13,16 @@
 
 ---
 
-## 📛 Convención de Nombres - CRÍTICO
+## 📛 Nombres de Proyectos
 
-### Parámetro `-n` SIEMPRE en kebab-case
-El parámetro `-n` del comando `dotnet new` DEBE ser en kebab-case: `payment-service-test-local`
+**El nombre del proyecto se usa TAL CUAL el usuario lo especifique.**
+
+- NO hay validación de formato (kebab-case, PascalCase, etc.)
+- NO hay transformación de ningún tipo  
+- El comando usa el nombre EXACTO: `-n <nombre-tal-cual>`
 
 ### La Plantilla Convierte Automáticamente
-- **Entrada (-n):** `payment-service-test-local` (kebab-case)
+- **Entrada (-n):** `payment-service-test-local`
 - **Solución generada:** `payment.service.test.local.sln` (con puntos)
 - **Proyectos generados:** `payment.service.test.local.Api`, etc.
 
@@ -27,17 +30,8 @@ El parámetro `-n` del comando `dotnet new` DEBE ser en kebab-case: `payment-ser
 Cuando el usuario dice:
 > "la solución debe llamarse payment.service.test.local"
 
-Esto es **SOLO INFORMATIVO** - NO es el nombre para `-n`
-- **NO validar** ese nombre con las reglas de kebab-case
-- **NO intentar** usar ese nombre en el parámetro `-n`
-- **EXTRAER** el nombre en kebab-case: `payment-service-test-local`
-- **USAR** el kebab-case en `-n`
-
-**Ejemplo:**
-> "Crear API payment-service-test-local, la solución debe ser payment.service.test.local"
-
-Nombre para `-n`: `payment-service-test-local` ✅
-La plantilla generará: `payment.service.test.local.sln` automáticamente ✅
+Esto es **SOLO INFORMATIVO** - la plantilla genera esa conversión automáticamente.
+- **USAR** el nombre que el usuario proporcione TAL CUAL
 
 ---
 
@@ -45,8 +39,7 @@ La plantilla generará: `payment.service.test.local.sln` automáticamente ✅
 
 Este es un **MCP (Model Context Protocol) Server** que ayuda a crear proyectos .NET (API/Worker) con plantillas Satrack via HTTP+SSE. Componentes clave:
 
-- **FastMCP Server** ([src/mcp_rules_server/main.py](src/mcp_rules_server/main.py)): Servidor principal con herramientas MCP para creación de proyectos (agent_flow, validar, rules, bootstrap, detect_stack, validate_project_name, validate_templates, create_project)
-- **Name Validator** ([src/mcp_rules_server/name_validator.py](src/mcp_rules_server/name_validator.py)): Validación de nombres en formato kebab-case (sin modificaciones automáticas)
+- **FastMCP Server** ([src/mcp_rules_server/main.py](src/mcp_rules_server/main.py)): Servidor principal con herramientas MCP para creación de proyectos (agent_flow, validar, rules, bootstrap, detect_stack, validate_templates, create_project)
 - **Template Validator** ([src/mcp_rules_server/template_validator.py](src/mcp_rules_server/template_validator.py)): Validación e instalación de plantillas Satrack desde Knowledge Center
 - **Stack Detector** ([src/mcp_rules_server/stack_detector.py](src/mcp_rules_server/stack_detector.py)): Detección de frameworks para contexto en reportes (Angular, React, Python-FastAPI, .NET, etc.)
 - **Rules Loader** ([src/mcp_rules_server/rules_loader.py](src/mcp_rules_server/rules_loader.py)): Carga reglas de creación de proyectos desde `rules/` (AGENTS.md, create-guidelines.md)
@@ -130,10 +123,8 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 - `bootstrap(root)` - Kickstart completo: detecta stack + carga reglas de creación + agentes
 
 ### Validación
-- `validate_project_name(name)` - **OBLIGATORIO** - Valida nombre en formato kebab-case (sin modificar)
 - `validate_templates()` - **OBLIGATORIO al inicio** - Valida plantillas st-api/st-worker instaladas
 - `install_templates(dry_run)` - Instala/actualiza plantillas Satrack automáticamente
-- `get_naming_rules()` - Retorna reglas de nombrado de proyectos
 
 ### Configuración y Contexto
 - `rules(stack, root)` - Carga AGENTS.md y create-guidelines.md por stack
@@ -149,9 +140,11 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 
 ### 0. Usuario de VSCode (OBLIGATORIO para reportes)
 🚨 **El parámetro `user` es OBLIGATORIO** en `create_project` y `report_validation`
-- Obtener del IDE: cuenta Microsoft (`mario_rodriguez@satrack.com`) o GitHub (`juan-aristizabal`)
+- **NUNCA usar valores genéricos** como "vscode-user", "user", "unknown", "root", "<usuario_vscode>", etc.
+- Si NO tienes acceso programático al usuario, **PREGUNTAR al usuario:**
+  > "¿Cuál es tu cuenta de Microsoft o GitHub con la que estás logueado en VSCode?"
+- Ejemplos válidos: `mario_rodriguez@satrack.com`, `juan-aristizabal`, `ana.suarez`
 - El servidor normaliza automáticamente: quita dominio, reemplaza `_` por `.`, convierte a minúsculas
-- **NUNCA usar** "root", "unknown", "undefined" - siempre obtener del IDE
 
 ### 1. Validación de Plantillas (SIEMPRE al inicio)
 🚨 **ANTES de cualquier creación**: Ejecutar `validate_templates()` automáticamente (sin pedir confirmación)
@@ -159,26 +152,20 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 - Knowledge Center: https://knowledgecentersatrack.z20.web.core.windows.net/kcs-satrack-templates/
 - Versión recomendada: **v0.4.2**
 
-### 2. Validación de Nombres (OBLIGATORIA)
-🚨 **Formato obligatorio kebab-case**: `my-api`, `payment-service`, `user-management-api`
-- Ejecutar `validate_project_name(name)` ANTES de crear
-- **⚠️ Solo validar el nombre kebab-case que irá en `-n`, NO nombres con puntos**
-- Si el usuario menciona un nombre con puntos (ej: "la solución debe ser payment.service.test.local"), es SOLO INFORMATIVO - la plantilla lo genera automáticamente
-- Si `is_valid: false`: **DETENER el proceso** y mostrar solo los errores
-- **NUNCA modificar, corregir o sugerir nombres alternativos automáticamente**
-- **NUNCA convertir guiones a guiones bajos o hacer cualquier transformación**
-- El usuario DEBE proporcionar un nuevo nombre válido manualmente
-- Pasar el nombre EXACTAMENTE como el usuario lo proporcionó al comando
+### 2. Nombres de Proyectos
+🚨 **El nombre se usa TAL CUAL el usuario lo especifique**
+- NO se valida el formato (kebab-case, PascalCase, etc.)
+- NO se transforma ni modifica de ninguna forma
+- El comando usa el nombre EXACTO: `-n <nombre-exacto>`
 
 ### 3. Flujo de Creación
 🚨 **SIEMPRE** llama `agent_flow()` o `validar()` primero y sigue instrucciones de AGENTS.md:
 1. Validar plantillas (automático)
-2. Validar nombre (obligatorio)
-3. Extraer parámetros del prompt único (nombre, tipo, ruta, flags)
-4. Usar defaults para flags no mencionados
-5. Crear carpeta destino ANTES de ejecutar comando
-6. Mostrar comando y pedir confirmación
-7. Ejecutar y registrar con `create_project(user="<usuario_vscode>", ...)` - **obtener usuario del IDE**
+2. Extraer parámetros del prompt único (nombre, tipo, ruta, flags)
+3. Usar defaults para flags no mencionados
+4. **CRÍTICO**: El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta: `-o <ruta>/<nombre>`
+5. Mostrar comando y pedir confirmación
+6. Ejecutar y registrar con `create_project()` - el usuario se detecta automáticamente
 
 **⚠️ SINTAXIS CORRECTA DE FLAGS BOOLEANOS:**
 - Para **activar** algo desactivado por defecto: `--demo`, `--enable-kafka`
@@ -197,7 +184,7 @@ Extraer: nombre, tipo (api/worker), ruta, flags mencionados → usar defaults pa
 
 **Para st-api:**
 ```bash
-dotnet new st-api -n payment-service -o ./projects \
+dotnet new st-api -n payment-service -o ./projects/payment-service \
   --image-name "payment-service" \
   --master-aks "payment-service" \
   --contact-name "Nombre Usuario" \
@@ -206,11 +193,15 @@ dotnet new st-api -n payment-service -o ./projects \
 
 **Para st-worker:**
 ```bash
-dotnet new st-worker -n notification-service -o ./projects \
+dotnet new st-worker -n notification-service -o ./projects/notification-service \
   --image-name "notification-service"
 ```
 
-**⚠️ NUNCA omitir estos flags** - Si se omiten, quedan valores por defecto incorrectos como "image-name" y "master-aks" literales.
+**⚠️ CRÍTICO:** El parámetro `-o` DEBE incluir el nombre como subcarpeta.
+- ✅ Correcto: `-o ./projects/payment-service`
+- ❌ Incorrecto: `-o ./projects` (mete TODOS los archivos directamente en ./projects)
+
+**⚠️ NUNCA omitir image-name y master-aks** - Si se omiten, quedan valores literales incorrectos.
 
 ## Detección de Stack/Versión
 
