@@ -119,19 +119,22 @@ dotnet new st-api -n payment-service --docker true --tests true
 - ✅ Válido: `my-api`, `payment-service`, `user-management-api`
 - ❌ Inválido: `My_Api`, `MyApi`, `my_api`, `myApi`
 
+**PROHIBIDO mostrar estos ejemplos cuando hay un error de validación.**
+
 **Proceso de validación:**
 1. Llamar `@mcp validate_project_name name="<nombre>"`
 2. Si `is_valid: false`:
-   - Mostrar errores encontrados
+   - Mostrar ÚNICAMENTE los errores encontrados
    - **DETENER el proceso** hasta que el usuario proporcione un nombre válido
-   - **NO modificar, NO corregir, NO sugerir alternativas** para el nombre
+   - **PROHIBIDO: modificar, corregir, sugerir, o transformar el nombre de cualquier forma**
+   - **PROHIBIDO: mostrar ejemplos de cómo debería ser el nombre correcto**
    - El usuario debe proporcionar un nuevo nombre válido manualmente
 3. Si `is_valid: true`: continuar con la creación
 
 **⚠️ IMPORTANTE:**
-- Pasar el nombre EXACTAMENTE como el usuario lo especificó
-- NO hacer ninguna transformación (minúsculas, guiones, etc.)
-- El comando debe usar el nombre sin modificaciones: `-n <nombre-exacto>`
+- Pasar el nombre EXACTAMENTE como el usuario lo especificó al comando
+- NO hacer ninguna transformación (minúsculas, guiones bajos a guiones, etc.)
+- El comando debe usar el nombre tal cual fue proporcionado: `-n <nombre-exacto>`
 
 ## Post-creación
 Después de ejecutar exitosamente el comando de creación:

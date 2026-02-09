@@ -31,9 +31,9 @@ Si las plantillas no están instaladas o necesitan actualización:
 ```
 
 **Si el nombre es inválido:**
-- Mostrar errores
+- Mostrar ÚNICAMENTE los errores del validador
 - **DETENER el proceso** - No continuar hasta que el usuario corrija el nombre
-- **NO modificar el nombre automáticamente**
+- **PROHIBIDO: modificar, sugerir, o mostrar cómo debería ser el nombre correcto**
 
 ## 🔍 Ver todos los flags disponibles
 
@@ -147,7 +147,7 @@ Crear API payment-service en ./projects, con dockerfile, sin tests
    ```
    @mcp validate_project_name name="payment-service"
    ```
-   - Si `is_valid: false` → DETENER y mostrar errores + sugerencias
+   - Si `is_valid: false` → DETENER y mostrar SOLO los errores (SIN sugerencias)
    - Si `is_valid: true` → Continuar
 
 3. **Extraer parámetros del prompt:**
