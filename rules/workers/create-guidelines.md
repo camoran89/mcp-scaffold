@@ -1,14 +1,25 @@
 # Guía de creación - Worker .NET (st-worker)
 
-## 🚫 PROHIBICIONES ABSOLUTAS
+## 🚫 PROHIBICIONES ABSOLUTAS - LEER PRIMERO
 
 **DESPUÉS de crear el proyecto, NUNCA:**
 - ❌ Renombrar carpetas (ej: `notification-service.Worker` NO → `notification.service.Worker`)
-- ❌ Modificar archivos .csproj o .sln
+- ❌ **NUNCA modificar archivos .csproj o .sln** - Los archivos generados son correctos
 - ❌ Cambiar guiones por puntos o guiones bajos
+- ❌ Cambiar guiones bajos (`_`) por guiones (`-`) o puntos (`.`)
 - ❌ "Normalizar" o "corregir" nombres generados
+- ❌ **NUNCA editar el contenido de los archivos de solución (.sln)**
 
-**La plantilla genera todo correctamente. NO tocar.**
+**⚠️ EJEMPLO DE LO QUE ESTÁ PROHIBIDO:**
+```
+❌ NUNCA hacer esto en archivos .sln:
+   - Cambiar "payment_service_worker" → "payment-service-worker"
+   - Cambiar "payment_service_worker" → "payment.service.worker"
+   - Modificar referencias de proyectos
+   - "Corregir" o "normalizar" nombres internos
+```
+
+**La plantilla genera todo correctamente. NO tocar los archivos generados.**
 
 ---
 
@@ -50,19 +61,28 @@ Usa la herramienta MCP para consultar todos los flags:
 
 ## Comando básico recomendado
 
-Para la mayoría de los casos, usa el comando con configuración automática:
-
-```bash
-dotnet new st-worker -n <nombre-proyecto> -o <RutaDeSalida>/<nombre-proyecto> --image-name "<nombre-proyecto>"
+**Paso 1:** Obtener información del usuario (OBLIGATORIO):
+```
+@mcp get_user_info
 ```
 
-**⚠️ CRÍTICO: El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta:**
+**Paso 2:** Construir el comando con los datos obtenidos:
+
+```bash
+dotnet new st-worker -n <nombre-proyecto> -o <RutaDeSalida>/<nombre-proyecto> --image-name "<nombre-proyecto>" --contact-name "<de get_user_info>" --contact-mail "<de get_user_info>"
+```
+
+**⚠️ CRÍTICO:**
+- **SIEMPRE** llamar `get_user_info()` primero para obtener contact-name y contact-mail
+- **NUNCA** pedir estos datos al usuario
+- El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta
 - ✅ Correcto: `-o ./projects/notification-service`
 - ❌ Incorrecto: `-o ./projects` (esto mete TODOS los archivos directamente en ./projects)
 
 **Ejemplo:**
 ```bash
-dotnet new st-worker -n notification-service -o ./projects/notification-service --image-name "notification-service"
+# contact-name y contact-mail detectados de VSCode
+dotnet new st-worker -n notification-service -o ./projects/notification-service --image-name "notification-service" --contact-name "Ana Garcia" --contact-mail "ana_garcia@satrack.com"
 ```
 
 La plantilla incluye por defecto:
@@ -99,8 +119,10 @@ Este flag DEBE incluirse SIEMPRE con valor derivado del nombre del proyecto:
 | Flag | Valor | Descripción |
 |------|-------|-------------|
 | `-imgn, --image-name` | `<nombre-proyecto>` | Nombre de la imagen Docker para el pipeline |
+| `-cn, --contact-name` | Nombre del usuario | **Llamar `@mcp get_user_info`** |
+| `-cm, --contact-mail` | Email del usuario | **Llamar `@mcp get_user_info`** |
 
-**❌ NUNCA omitir este flag** - Si se omite, queda el valor por defecto "image-name" literal.
+**❌ NUNCA omitir estos flags** - Si se omiten, quedan valores por defecto literales incorrectos.
 
 ## 🛠️ Construir comando con validación
 
