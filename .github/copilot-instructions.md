@@ -8,6 +8,17 @@
 2. ❌ **NUNCA renombrar carpetas generadas** - Las carpetas creadas por `dotnet new` NO se tocan
 3. ❌ **NUNCA cambiar archivos .csproj o .sln** - Los archivos generados son correctos
 4. ❌ **NUNCA "normalizar" o "corregir" nombres** después de la creación
+5. ❌ **NUNCA cambiar guiones bajos por guiones o puntos** en archivos generados
+
+**⚠️ EJEMPLOS DE LO QUE ESTÁ PROHIBIDO:**
+```
+❌ NUNCA hacer esto en archivos .sln o .csproj:
+   - Cambiar "payment_service_worker" → "payment-service-worker"
+   - Cambiar "payment_service_worker" → "payment.service.worker"
+   - Cambiar "payment_.service_.worker" → "payment-.service-.worker"
+   - Modificar referencias de proyectos
+   - "Corregir" o "normalizar" nombres internos
+```
 
 **La plantilla Satrack genera los nombres internos automáticamente.**
 
