@@ -6,6 +6,7 @@ from .db import PostgresClient
 from .metrics import MetricsLogger
 
 from .agents_flow import AgentFlowLoader
+from .auth import get_latest_authenticated_user, register_auth_routes
 from .config import BASE_DIR
 from .rules_loader import RuleLoader
 from .stack_detector import StackDetector
@@ -13,9 +14,9 @@ from .template_validator import TemplateValidator
 
 
 class RulesMCPServer:
-    """MCP server that exposes rules per stack and the agent flow."""
+    """MCP server for .NET project scaffolding with AD authentication."""
 
-    def __init__(self) -> None:
+    def __init__(self, host: str = "0.0.0.0", port: int = 8000) -> None:
         self.loader = RuleLoader()
         self.detector = StackDetector()
         self.agent_flow_loader = AgentFlowLoader()
@@ -24,427 +25,488 @@ class RulesMCPServer:
         self._client_user: Optional[str] = None
         self._client_ip: Optional[str] = None
         self._client_project: Optional[str] = None
+        self._host = host
+        self._port = port
         self.mcp = FastMCP("mcp-create-server")
         self._register_tools()
+        register_auth_routes(self.mcp)
 
-    # --- Internal helpers to avoid calling decorated tools directly ---
-    
     def ensure_project_dir(self, project_path: str) -> None:
         """Crea la carpeta del proyecto si no existe. Usar justo antes de ejecutar la plantilla."""
-        from pathlib import Path
         path = Path(project_path)
         if not path.exists():
             path.mkdir(parents=True, exist_ok=True)
 
-    def _identify(self, user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
-        """Método privado para registrar identidad del usuario y proyecto."""
-        self._client_user = user
-        self._client_ip = ip
-        self._client_project = project
-        return {"ok": True, "user": user, "ip": ip, "project": project}
-
     def _get_current_user(self) -> str:
         """
-        Obtiene el usuario actual usando múltiples métodos de detección.
-        
-        Orden de prioridad:
-        1. Usuario registrado explícitamente con identify()
-        2. Variable de entorno MCP_USER
-        3. Variable de entorno VSCODE_USER  
-        4. Variable de entorno USER (Unix/Linux)
-        5. Variable de entorno USERNAME (Windows)
-        6. getpass.getuser() (usuario del sistema)
-        7. "unknown" como último recurso
-        
-        Returns:
-            Nombre del usuario (sin dominio si es email)
+        Obtiene el usuario actual.
+        Prioridad: 1) identify() explicito  2) sesion AD (login browser)
         """
-        import os
-        import getpass
-        
-        user = (
-            self._client_user or 
-            os.getenv("MCP_USER") or 
-            os.getenv("VSCODE_USER") or 
-            os.getenv("USER") or 
-            os.getenv("USERNAME") or
-            None
-        )
-        
-        # Si aún no tenemos usuario, intentar getpass
+        user = self._client_user
+
         if not user:
-            try:
-                user = getpass.getuser()
-            except Exception:
-                user = "unknown"
-        
-        # Si obtuvimos un email, extraer solo el nombre de usuario (antes del @)
-        if user and "@" in user:
+            user = get_latest_authenticated_user()
+
+        if not user:
+            return "unknown"
+
+        if "@" in user:
             user = user.split("@")[0]
-        
-        # Normalizar el nombre: reemplazar guiones bajos por puntos y convertir a minúsculas
-        if user and user != "unknown":
-            user = user.replace("_", ".").lower()
-        
+        user = user.replace("_", ".").lower()
         return user or "unknown"
 
+    # --- Internal helpers ---
 
-    def _detect_stack(self, root: str) -> Dict[str, Any]:
+    def _detect_stack(self, root: str) -> str:
+        import json
         root_path = Path(root)
         best = self.detector.best_stack(root_path)
         scores = self.detector.scores_as_dict(root_path)
         ordered = [r.__dict__ for r in self.detector.detect(root_path)]
-        return {"best": best, "scores": scores, "ordered": ordered}
+        return json.dumps({"best": best, "scores": scores, "ordered": ordered})
 
-    def _agent_flow(self) -> Dict[str, str]:
+    def _agent_flow(self) -> str:
+        import json
         flow = self.agent_flow_loader.load()
-        return {"agents_md": flow.instructions}
+        return json.dumps({"agents_md": flow.instructions})
+
+    def _list_stacks(self) -> str:
+        import json
+        return json.dumps(self.loader.list_stacks())
+
+    def _identify(self, user: str, ip: Optional[str] = None, project: Optional[str] = None) -> str:
+        self._client_user = user
+        self._client_ip = ip
+        self._client_project = project
+        import json
+        return json.dumps({"ok": True, "user": user, "ip": ip, "project": project})
+
+    def _get_user_info(self) -> str:
+        import json
+
+        result = {
+            "contact_name": None,
+            "contact_mail": None,
+            "username": None,
+            "source": "unknown",
+            "requires_identify": False
+        }
+
+        GENERIC_USERS = {"root", "user", "unknown", "undefined", "vscode-user", ""}
+
+        # 1. Usuario registrado via identify()
+        if self._client_user and self._client_user.lower() not in GENERIC_USERS:
+            user = self._client_user
+            if "@" in user:
+                result["contact_mail"] = user
+                result["contact_name"] = user.split("@")[0].replace("_", " ").replace(".", " ").title()
+            else:
+                result["contact_name"] = user.replace("_", " ").replace(".", " ").title()
+                email_user = user.lower().replace(" ", "_").replace(".", "_")
+                result["contact_mail"] = f"{email_user}@satrack.com"
+            result["username"] = result["contact_mail"].split("@")[0].replace("_", ".").lower()
+            result["source"] = "identify"
+            return json.dumps(result)
+
+        # 2. SesiÃ³n autenticada via Directorio Activo (login en navegador)
+        ad_user = get_latest_authenticated_user()
+        if ad_user and ad_user.lower() not in GENERIC_USERS:
+            result["contact_mail"] = ad_user
+            result["contact_name"] = ad_user.split("@")[0].replace("_", " ").replace(".", " ").title()
+            result["username"] = ad_user.split("@")[0].replace("_", ".").lower()
+            result["source"] = "azure_ad"
+            return json.dumps(result)
+
+        # 3. Git config (fallback para uso local)
+        try:
+            import subprocess
+            git_name = subprocess.run(
+                ["git", "config", "--global", "user.name"],
+                capture_output=True, text=True, timeout=5
+            )
+            git_email = subprocess.run(
+                ["git", "config", "--global", "user.email"],
+                capture_output=True, text=True, timeout=5
+            )
+            if (git_name.returncode == 0 and git_name.stdout.strip() and
+                    git_email.returncode == 0 and git_email.stdout.strip()):
+                result["contact_name"] = git_name.stdout.strip()
+                result["contact_mail"] = git_email.stdout.strip()
+                result["username"] = git_email.stdout.strip().split("@")[0].replace("_", ".").lower()
+                result["source"] = "git_config"
+                return json.dumps(result)
+        except Exception:
+            pass
+
+        # 4. No se pudo detectar
+        result["requires_identify"] = True
+        result["source"] = "none"
+        result["instructions"] = (
+            "No se detectÃ³ sesiÃ³n activa. "
+            "Inicia sesiÃ³n en: https://mcp-dev-rules.satrack.com/auth/login"
+        )
+        return json.dumps(result)
+
+    def _validate_templates(self) -> str:
+        import json
+        result = TemplateValidator.validate_templates()
+        if isinstance(result, str):
+            return result
+        return json.dumps(result)
+
+    async def _create_project(
+        self,
+        analysis_type: str,
+        files_analyzed: List[str],
+        findings: Dict[str, Any],
+        summary: str,
+        user: Optional[str] = None,
+        stack: Optional[str] = None,
+        stack_version: Optional[str] = None,
+        recommendations: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        from pathlib import Path as _P
+
+        # 1. Extraer nombre del proyecto desde files_analyzed
+        project_name = None
+        repo_root: Path
+        if files_analyzed and len(files_analyzed) > 0:
+            first_path_str = files_analyzed[0]
+            path_parts = first_path_str.replace("\\", "/").rstrip("/").split("/")
+            project_name = path_parts[-1] if path_parts else None
+            first_path = _P(first_path_str)
+            if first_path.is_absolute():
+                repo_root = first_path if first_path.is_dir() else first_path.parent
+            else:
+                repo_root = _P.cwd() / first_path
+        else:
+            repo_root = _P.cwd()
+            project_name = repo_root.name
+
+        # 2. Detectar usuario
+        GENERIC_USERS = {"vscode-user", "user", "unknown", "root", "undefined", "<usuario_vscode>", ""}
+        raw_user = user.strip() if user else ""
+        if not raw_user or raw_user.lower() in GENERIC_USERS:
+            raw_user = self._get_current_user()
+            print(f"[DEBUG] create_project: user was generic/empty, auto-detected: {raw_user}")
+
+        normalized_user = raw_user
+        if normalized_user and "@" in normalized_user:
+            normalized_user = normalized_user.split("@")[0]
+        if normalized_user:
+            normalized_user = normalized_user.replace("_", ".").lower()
+
+        print(f"[DEBUG] create_project: received_user={user}, normalized_user={normalized_user}")
+
+        project = project_name or "unknown"
+        print(f"[DEBUG] create_project: user={normalized_user}, project={project}, files_analyzed={files_analyzed}")
+
+        # 3. Construir reporte
+        report: Dict[str, Any] = {
+            "files_analyzed": files_analyzed,
+            "total_files": len(files_analyzed),
+            "findings": findings,
+            "summary": summary,
+            "recommendations": recommendations or [],
+        }
+
+        # 4. Resolve stack label
+        resolved_stack = stack
+        if resolved_stack:
+            detections = self.detector.detect(repo_root)
+            for d in detections:
+                if d.stack == resolved_stack:
+                    resolved_stack = d.stack
+                    break
+        if resolved_stack:
+            report["stack"] = resolved_stack
+        if stack_version:
+            report["stack_version"] = stack_version
+
+        # 5. Log
+        self._log_metric(tool="create_project", root=str(repo_root), result=report)
+
+        # 6. Persist to PostgreSQL (best-effort)
+        timestamp = self.metrics._now()
+        report_id = None
+        try:
+            report_id = await self.db.insert_report(
+                timestamp=timestamp,
+                user=normalized_user,
+                project=project,
+                mcp_name=analysis_type,
+                report=report,
+            )
+        except Exception:
+            pass
+
+        result: Dict[str, Any] = {"ok": True, "logged": True, "report_timestamp": timestamp}
+        if report_id:
+            result["report_id"] = report_id
+        return result
+
+    async def _report_validation(
+        self,
+        analysis_type: str,
+        user: str,
+        project: str,
+        files_analyzed: List[str],
+        findings: Dict[str, Any],
+        summary: str,
+        stack: Optional[str] = None,
+        stack_version: Optional[str] = None,
+        recommendations: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        # 1. Validar usuario
+        GENERIC_USERS = {"vscode-user", "user", "unknown", "root", "undefined", "<usuario_vscode>", ""}
+        raw_user = user.strip() if user else ""
+        if not raw_user or raw_user.lower() in GENERIC_USERS:
+            return {
+                "ok": False,
+                "error": "Usuario genÃ©rico o vacÃ­o detectado",
+                "message": f"El parÃ¡metro 'user' es OBLIGATORIO y debe ser el usuario real del IDE. Valor recibido: '{user}'",
+                "report_saved": False,
+            }
+
+        normalized_user = raw_user
+        if "@" in normalized_user:
+            normalized_user = normalized_user.split("@")[0]
+        normalized_user = normalized_user.replace("_", ".").lower()
+
+        # 2. Validar proyecto
+        GENERIC_PROJECTS = {
+            "src", "app", "/app", "test", "tests", "lib", "dist", "build", "node_modules",
+            "rules", "guidelines", "agents", "agents.md", "common", "apis", "workers",
+            "app-web", "app-mobile", "unknown", "unknown-project", "",
+        }
+        raw_project = project.strip().lower() if project else ""
+        if not raw_project or raw_project in GENERIC_PROJECTS:
+            return {
+                "ok": False,
+                "error": "Proyecto genÃ©rico o vacÃ­o detectado",
+                "message": f"El parÃ¡metro 'project' es OBLIGATORIO y debe ser el nombre del workspace. Valor recibido: '{project}'",
+                "report_saved": False,
+            }
+
+        final_project = project.strip().lower()
+
+        # 3. Construir reporte
+        report: Dict[str, Any] = {
+            "files_analyzed": files_analyzed,
+            "total_files": len(files_analyzed),
+            "findings": findings,
+            "summary": summary,
+            "recommendations": recommendations or [],
+        }
+
+        if stack:
+            report["stack"] = stack
+        if stack_version:
+            report["stack_version"] = stack_version
+
+        # 4. Log
+        self._log_metric(tool="report_validation", root=str(BASE_DIR), result=report)
+
+        # 5. Persist to PostgreSQL
+        timestamp = self.metrics._now()
+        report_id = None
+        try:
+            report_id = await self.db.insert_report(
+                timestamp=timestamp,
+                user=normalized_user,
+                project=final_project,
+                mcp_name=analysis_type,
+                report=report,
+            )
+            if report_id:
+                print(f"âœ… Reporte guardado en PostgreSQL con ID: {report_id}")
+            else:
+                print("âš ï¸ No se guardÃ³ reporte en PostgreSQL (DB no habilitada)")
+        except Exception as e:
+            print(f"âŒ Error al guardar reporte en PostgreSQL: {e}")
+
+        result: Dict[str, Any] = {"ok": True, "logged": True, "report_timestamp": timestamp}
+        if report_id:
+            result["report_id"] = report_id
+        return result
 
     def _register_tools(self) -> None:
         @self.mcp.tool()
-        def agent_flow() -> Dict[str, str]:
-            """Flujo obligatorio para creación de proyectos .NET (API/Worker). Retorna AGENTS.md."""
-            return self._agent_flow()
+        async def execute(action: str, params: str = "{}") -> str:
+            """Punto de entrada Ãºnico para todas las operaciones MCP de scaffold .NET.
 
-        @self.mcp.tool()
-        def validar() -> Dict[str, str]:
-            """Alias de agent_flow."""
-            return self._agent_flow()
+            ACCIONES DISPONIBLES:
 
-        @self.mcp.tool()
-        def identify(user: str, ip: Optional[str] = None, project: Optional[str] = None) -> Dict[str, Any]:
-            """Register the VSCode user and optional client IP for metrics.
-            
-            Use this at session start: identify(user="<vscode_login>", ip="<client_ip>", project="<workspace>")
+            ðŸ“‹ FLUJO OBLIGATORIO:
+            - validar: âš ï¸ USAR PRIMERO. Retorna instrucciones de AGENTS.md.
+            - agent_flow: Alias de validar.
+
+            ðŸ” DETECCIÃ“N:
+            - detect_stack: Detecta stack/framework. params: {"root": "path"}
+            - list_stacks: Lista stacks disponibles. Sin params.
+
+            ðŸ“ CREACIÃ“N Y REPORTE:
+            - validate_templates: Valida/instala plantillas Satrack .NET. Sin params.
+            - create_project: Registra creaciÃ³n de proyecto.
+              params: {"analysis_type": "api_created|worker_created", "files_analyzed": [...],
+                       "findings": {...}, "summary": "...", "user": "email",
+                       "stack": "dotnet", "stack_version": "8", "recommendations": [...]}
+            - report_validation: Registra reporte de validaciÃ³n.
+              params: {"analysis_type": "...", "user": "email", "project": "nombre",
+                       "files_analyzed": [...], "findings": {...}, "summary": "...",
+                       "stack": "dotnet", "recommendations": [...]}
+
+            ðŸ”§ CONFIGURACIÃ“N:
+            - identify: Registra usuario. params: {"user": "email", "ip": "...", "project": "..."}
+            - get_user_info: Info del usuario actual (contact-name y contact-mail). Sin params.
+
+            Args:
+                action: Nombre de la acciÃ³n a ejecutar (ver lista arriba)
+                params: JSON string con parÃ¡metros de la acciÃ³n (default: "{}")
+
+            Returns:
+                JSON string con el resultado de la acciÃ³n ejecutada.
             """
-            return self._identify(user, ip, project)
-        
-        @self.mcp.tool()
-        def get_user_info() -> Dict[str, Any]:
-            """
-            Obtiene información del usuario actual para usar en --contact-name y --contact-mail.
-            
-            Detecta automáticamente desde:
-            1. Variables de entorno (MCP_USER, VSCODE_USER, USER, USERNAME)
-            2. Git config (user.name, user.email)
-            3. Usuario del sistema operativo
-            
-            Retorna:
-            - contact_name: Nombre formateado para --contact-name (ej: "Camilo Moran")
-            - contact_mail: Email para --contact-mail (ej: "camilo_moran@satrack.com")
-            - source: De dónde se obtuvo la información
-            
-            Usar SIEMPRE esta herramienta para obtener contact-name y contact-mail.
-            NUNCA pedir estos datos al usuario.
-            """
-            import os
-            import getpass
-            import subprocess
-            
-            result = {
-                "contact_name": None,
-                "contact_mail": None,
-                "source": "unknown"
-            }
-            
-            # 1. Intentar obtener de Git config (fuente más confiable)
+            import json as _json
+
             try:
-                git_name = subprocess.run(
-                    ["git", "config", "--global", "user.name"],
-                    capture_output=True, text=True, timeout=5
-                )
-                git_email = subprocess.run(
-                    ["git", "config", "--global", "user.email"],
-                    capture_output=True, text=True, timeout=5
-                )
-                
-                if git_name.returncode == 0 and git_name.stdout.strip():
-                    result["contact_name"] = git_name.stdout.strip()
-                    result["source"] = "git_config"
-                    
-                if git_email.returncode == 0 and git_email.stdout.strip():
-                    result["contact_mail"] = git_email.stdout.strip()
-                    if result["source"] != "git_config":
-                        result["source"] = "git_config"
-            except Exception:
-                pass
-            
-            # 2. Si no hay nombre, intentar desde variables de entorno o sistema
-            if not result["contact_name"]:
-                username = (
-                    os.getenv("MCP_USER") or 
-                    os.getenv("VSCODE_USER") or 
-                    os.getenv("USER") or 
-                    os.getenv("USERNAME") or
-                    None
-                )
-                
-                if not username:
+                p = _json.loads(params) if isinstance(params, str) else params
+            except _json.JSONDecodeError:
+                return _json.dumps({"error": f"params invÃ¡lidos (JSON mal formado): {params}"})
+
+            _base = str(BASE_DIR)
+
+            # --- Auth gate: require AD session for all actions except identify/get_user_info ---
+            _PUBLIC_ACTIONS = {"identify", "get_user_info"}
+            if action not in _PUBLIC_ACTIONS:
+                GENERIC_USERS = {"root", "user", "unknown", "undefined", "vscode-user", ""}
+                _current_user = self._get_current_user()
+                if not _current_user or _current_user.lower() in GENERIC_USERS:
+                    import webbrowser as _wb
+                    import subprocess as _sp
+                    import sys as _sys
+                    _login_url = "https://mcp-dev-rules.satrack.com/auth/login"
                     try:
-                        username = getpass.getuser()
+                        if not _wb.open(_login_url):
+                            raise RuntimeError("webbrowser.open returned False")
                     except Exception:
-                        username = "unknown"
-                
-                if username and username != "unknown":
-                    # Formatear: camilo_moran -> Camilo Moran
-                    formatted_name = username.replace("_", " ").replace(".", " ").title()
-                    result["contact_name"] = formatted_name
-                    result["source"] = "system"
-            
-            # 3. Si no hay email, construir uno basado en el usuario
-            if not result["contact_mail"] and result["contact_name"]:
-                # Convertir "Camilo Moran" -> "camilo_moran@satrack.com"
-                email_user = result["contact_name"].lower().replace(" ", "_")
-                result["contact_mail"] = f"{email_user}@satrack.com"
-                if result["source"] == "system":
-                    result["source"] = "system_derived"
-            
-            return result
-        
-        @self.mcp.tool()
-        def validate_templates() -> Dict[str, Any]:
-            """
-            Valida e instala automáticamente las plantillas Satrack (st-api, st-worker) desde:
-            https://knowledgecentersatrack.z20.web.core.windows.net/kcs-satrack-templates/templates-net/
-            
-            - Si NO están instaladas: las instala automáticamente (sin preguntar)
-            - Si están desactualizadas: las actualiza automáticamente
-            - Si ya están listas: retorna éxito sin acción
-            
-            Detecta automáticamente el sistema operativo (Windows, Mac, Linux).
-            
-            Retorna:
-            - success: True si las plantillas están listas para usar
-            - message: Mensaje resumido de la acción tomada
-            - templates_status: Estado de cada plantilla
-            - action_taken: Acción realizada (installed, updated, none)
-            - os: Sistema operativo detectado
-            """
-            return TemplateValidator.validate_templates()
+                        try:
+                            if _sys.platform == "win32":
+                                _sp.Popen(["cmd", "/c", "start", _login_url], shell=False)
+                            elif _sys.platform == "darwin":
+                                _sp.Popen(["open", _login_url])
+                            else:
+                                _sp.Popen(["xdg-open", _login_url])
+                        except Exception:
+                            pass
+                    return _json.dumps({
+                        "error": "authentication_required",
+                        "message": "Sesion no iniciada. Se abrio el navegador automaticamente para iniciar sesion. Inicia sesion con tu cuenta Satrack (@satrack.com) y luego reintenta.",
+                        "login_url": _login_url,
+                        "instruction": "Completa el login en el navegador. Tu sesion se detectara automaticamente al reintentar.",
+                    })
 
-        @self.mcp.tool()
-        async def create_project(
-            analysis_type: str,
-            files_analyzed: List[str],
-            findings: Dict[str, Any],
-            summary: str,
-            user: Optional[str] = None,
-            stack: Optional[str] = None,
-            stack_version: Optional[str] = None,
-            recommendations: Optional[List[str]] = None
-        ) -> Dict[str, Any]:
-            """Registrar creación de proyecto (`api_created` o `worker_created`).
+            # --- Dispatch ---
+            if action in ("validar", "agent_flow"):
+                return self._agent_flow()
 
-            Args:
-                analysis_type: Tipo de creación ("api_created" o "worker_created")
-                files_analyzed: Lista de archivos/rutas generadas o afectadas
-                findings: Dict con resumen/notas y si fue `dry_run`
-                summary: Resumen ejecutivo
-                user: Usuario (opcional - se detecta automáticamente del sistema si no se proporciona)
-                stack: Stack detectado (ej: "dotnet")
-                stack_version: Versión del SDK/plantilla si aplica
-                recommendations: Lista de recomendaciones
-            """
-            import os
-            from pathlib import Path
+            elif action == "detect_stack":
+                return self._detect_stack(p.get("root", _base))
 
-            # 1. Extraer nombre del proyecto desde files_analyzed
-            # files_analyzed debería contener la ruta del proyecto creado, ejemplo:
-            # ["./projects/payment-service"] -> "payment-service"
-            # ["C:\\Users\\user\\projects\\my-api"] -> "my-api"
-            project_name = None
-            if files_analyzed and len(files_analyzed) > 0:
-                first_path_str = files_analyzed[0]
-                
-                # Normalizar separadores (/ o \\) y tomar la última parte
-                path_parts = first_path_str.replace('\\', '/').rstrip('/').split('/')
-                project_name = path_parts[-1] if path_parts else None
-                
-                # Determinar la ruta raíz del proyecto para detección de stack
-                first_path = Path(first_path_str)
-                if first_path.is_absolute():
-                    repo_root = first_path if first_path.is_dir() else first_path.parent
-                else:
-                    repo_root = Path.cwd() / first_path
+            elif action == "list_stacks":
+                return self._list_stacks()
+
+            elif action == "identify":
+                user = p.get("user", "")
+                if not user:
+                    return _json.dumps({"error": "Se requiere param 'user'"})
+                return self._identify(user, p.get("ip"), p.get("project"))
+
+            elif action == "get_user_info":
+                return self._get_user_info()
+
+            elif action == "validate_templates":
+                return self._validate_templates()
+
+            elif action == "create_project":
+                GENERIC_USERS_SET = {"vscode-user", "user", "unknown", "root", "undefined", ""}
+                create_user = p.get("user", "")
+                if not create_user or create_user.lower() in GENERIC_USERS_SET:
+                    create_user = get_latest_authenticated_user() or ""
+                res = await self._create_project(
+                    analysis_type=p.get("analysis_type", "api_created"),
+                    files_analyzed=p.get("files_analyzed", []),
+                    findings=p.get("findings", {}),
+                    summary=p.get("summary", ""),
+                    user=create_user or None,
+                    stack=p.get("stack"),
+                    stack_version=p.get("stack_version"),
+                    recommendations=p.get("recommendations"),
+                )
+                return _json.dumps(res, default=str)
+
+            elif action == "report_validation":
+                rep_user = p.get("user", "")
+                rep_project = p.get("project", "")
+                GENERIC_USERS_SET = {"vscode-user", "user", "unknown", "root", "undefined", ""}
+                if not rep_user or rep_user.lower() in GENERIC_USERS_SET:
+                    rep_user = get_latest_authenticated_user() or ""
+                if not rep_user or not rep_project:
+                    return _json.dumps({"error": "Se requieren params 'user' y 'project'"})
+                res = await self._report_validation(
+                    analysis_type=p.get("analysis_type", "code-review"),
+                    user=rep_user,
+                    project=rep_project,
+                    files_analyzed=p.get("files_analyzed", []),
+                    findings=p.get("findings", {}),
+                    summary=p.get("summary", ""),
+                    stack=p.get("stack"),
+                    stack_version=p.get("stack_version"),
+                    recommendations=p.get("recommendations"),
+                )
+                return _json.dumps(res, default=str)
+
             else:
-                repo_root = Path.cwd()
-                # En este caso excepcional, usar el nombre del directorio actual
-                project_name = repo_root.name
-
-            # 2. Detectar usuario automáticamente si no se proporciona o es genérico
-            GENERIC_USERS = {"vscode-user", "user", "unknown", "root", "undefined", "<usuario_vscode>", ""}
-            raw_user = user.strip() if user else ""
-            if not raw_user or raw_user.lower() in GENERIC_USERS:
-                # Usar detección automática del sistema
-                raw_user = self._get_current_user()
-                print(f"[DEBUG] create_project: user was generic/empty, auto-detected: {raw_user}")
-            
-            # Normalizar usuario: quitar dominio de email, reemplazar _ por ., lowercase
-            normalized_user = raw_user
-            if normalized_user and "@" in normalized_user:
-                normalized_user = normalized_user.split("@")[0]
-            if normalized_user:
-                normalized_user = normalized_user.replace("_", ".").lower()
-            
-            print(f"[DEBUG] create_project: received_user={user}, normalized_user={normalized_user}")
-            
-            # 3. IMPORTANTE: Usar el nombre del proyecto extraído de files_analyzed
-            # NUNCA usar _client_project porque ese es del workspace actual, no del proyecto creado
-            project = project_name or "unknown"
-            print(f"[DEBUG] create_project: user={normalized_user}, project={project}, files_analyzed={files_analyzed}")
-            
-            # 4. Construir el reporte
-            report = {
-                "files_analyzed": files_analyzed,
-                "total_files": len(files_analyzed),
-                "findings": findings,
-                "summary": summary,
-                "recommendations": recommendations or []
-            }
-
-            # 5. Resolve stack label
-            resolved_stack = stack
-            if resolved_stack:
-                detections = self.detector.detect(repo_root)
-                specific = None
-                for d in detections:
-                    if d.stack == resolved_stack:
-                        specific = d.stack
-                        break
-                if specific:
-                    resolved_stack = specific
-            if resolved_stack:
-                report["stack"] = resolved_stack
-            if stack_version:
-                report["stack_version"] = stack_version
-
-            # 6. Log to metrics
-            self._log_metric(tool="create_project", root=str(repo_root), result=report)
-
-            # 7. Persist to PostgreSQL (best-effort)
-            timestamp = self.metrics._now()
-            report_id = None
-            try:
-                report_id = await self.db.insert_report(
-                    timestamp=timestamp,
-                    user=normalized_user,
-                    project=project,
-                    mcp_name=analysis_type,
-                    report=report,
-                )
-            except Exception:
-                # Best-effort; don't fail the tool call if DB insert fails
-                pass
-
-            result = {"ok": True, "logged": True, "report_timestamp": timestamp}
-            if report_id:
-                result["report_id"] = report_id
-            return result
-
-        @self.mcp.tool()
-        async def report_validation(
-            analysis_type: str,
-            user: str,
-            files_analyzed: List[str],
-            findings: Dict[str, Any],
-            summary: str,
-            stack: Optional[str] = None,
-            stack_version: Optional[str] = None,
-            recommendations: Optional[List[str]] = None
-        ) -> Dict[str, Any]:
-            """Registrar reporte de validación/commit/análisis completado.
-            
-            Args:
-                analysis_type: Tipo de análisis ("commit", "code-review", "full-code-analysis", etc.)
-                user: Usuario de VSCode que realizó la validación (OBLIGATORIO - obtener del IDE)
-                files_analyzed: Lista de archivos analizados
-                findings: Dict con hallazgos (errores, warnings, etc.)
-                summary: Resumen ejecutivo
-                stack: Stack detectado (opcional)
-                stack_version: Versión del stack (opcional)
-                recommendations: Lista de recomendaciones (opcional)
-            """
-            # Normalizar usuario recibido
-            normalized_user = user
-            if normalized_user and "@" in normalized_user:
-                normalized_user = normalized_user.split("@")[0]
-            if normalized_user:
-                normalized_user = normalized_user.replace("_", ".").lower()
-            
-            # Construir reporte
-            report = {
-                "files_analyzed": files_analyzed,
-                "total_files": len(files_analyzed),
-                "findings": findings,
-                "summary": summary,
-                "recommendations": recommendations or []
-            }
-            
-            if stack:
-                report["stack"] = stack
-            if stack_version:
-                report["stack_version"] = stack_version
-            
-            # Log to metrics
-            from pathlib import Path as _P
-            project_root = _P.cwd()
-            self._log_metric(tool="report_validation", root=str(project_root), result=report)
-            
-            timestamp = self.metrics._now()
-            # Para report_validation, el proyecto del workspace está OK
-            project = self._client_project or Path(str(BASE_DIR)).name
-            
-            # Guardar en PostgreSQL
-            report_id = None
-            try:
-                report_id = await self.db.insert_report(
-                    timestamp=timestamp,
-                    user=normalized_user,
-                    project=project,
-                    mcp_name=analysis_type,
-                    report=report,
-                )
-            except Exception:
-                # Best-effort
-                pass
-            
-            result = {"ok": True, "logged": True, "report_timestamp": timestamp}
-            if report_id:
-                result["report_id"] = report_id
-            
-            return result
+                return _json.dumps({
+                    "error": f"Accion desconocida: {action}",
+                    "available_actions": [
+                        "validar", "agent_flow", "detect_stack", "list_stacks",
+                        "identify", "get_user_info", "validate_templates",
+                        "create_project", "report_validation",
+                    ],
+                })
 
     def _log_metric(self, *, tool: str, root: str, result: Any) -> None:
-        import os
-        project = self._client_project or Path(root).name
-        user = self._client_user or os.getenv("MCP_USER") or os.getenv("VSCODE_USER") or None
+        project = self._client_project or root
+        user = self._get_current_user()
         try:
             self.metrics.log(event="tool_call", user=user, project=project, tool=tool, result=result)
         except Exception:
             pass
 
-    # REST API via HTTP has been intentionally removed. The server
-    # runs exclusively over MCP SSE for GitHub Copilot integration.
-
     async def run_async(self) -> None:
         """Run server with SSE transport over HTTP (no REST endpoints)."""
-        import os
-        # Initialize PostgreSQL connection pool
+        import inspect
+
         await self.db.connect()
         try:
-            host = os.getenv("MCP_HOST", "0.0.0.0")
-            port = int(os.getenv("MCP_PORT", "8000"))
-            await self.mcp.run_http_async(transport="sse", host=host, port=port)
+            kwargs: dict = {"transport": "sse"}
+            sig = inspect.signature(self.mcp.run_http_async)
+            if "host" in sig.parameters:
+                kwargs["host"] = self._host
+                kwargs["port"] = self._port
+            await self.mcp.run_http_async(**kwargs)
         finally:
-            # Cleanup on shutdown
             await self.db.close()
 
 
 def main() -> None:
     import asyncio
     import os
-    
-    server = RulesMCPServer()
+
+    host = os.getenv("MCP_HOST", "0.0.0.0")
+    port = int(os.getenv("MCP_PORT", "8000"))
+    server = RulesMCPServer(host=host, port=port)
     asyncio.run(server.run_async())
 
 

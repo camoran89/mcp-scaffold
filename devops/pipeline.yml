@@ -168,6 +168,33 @@ stages:
         arguments: 'configmap mcp-create-rules --from-file=rules.tar.gz=$(System.ArtifactsDirectory)/rules.tar.gz --namespace=$(NAMESPACE)'
 
     - task: Kubernetes@1
+      displayName: 'Delete old mcp-azure-credentials secret if exists'
+      inputs:
+        connectionType: 'Azure Resource Manager'
+        azureSubscriptionEndpoint: '$(aksServiceConnection)'
+        azureResourceGroup: '$(aksResourceGroup)'
+        kubernetesCluster: '$(aksClusterName)'
+        command: 'delete'
+        arguments: 'secret mcp-azure-credentials -n $(NAMESPACE) --ignore-not-found=true'
+      continueOnError: true
+
+    - task: Kubernetes@1
+      displayName: 'Create mcp-azure-credentials secret from library'
+      inputs:
+        connectionType: 'Azure Resource Manager'
+        azureSubscriptionEndpoint: '$(aksServiceConnection)'
+        azureResourceGroup: '$(aksResourceGroup)'
+        kubernetesCluster: '$(aksClusterName)'
+        command: 'create'
+        arguments: >-
+          secret generic mcp-azure-credentials
+          --from-literal=client-id=$(AZURE_CLIENT_ID)
+          --from-literal=tenant-id=$(AZURE_TENANT_ID)
+          --from-literal=client-secret=$(AZURE_CLIENT_SECRET)
+          --from-literal=session-secret=$(AZURE_SESSION_SECRET)
+          -n $(NAMESPACE)
+
+    - task: Kubernetes@1
       displayName: 'Apply Kubernetes deployment'
       inputs:
         connectionType: 'Azure Resource Manager'

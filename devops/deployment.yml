@@ -59,6 +59,28 @@ spec:
               name: mcp-postgres-credentials
               key: dsn
               optional: true
+        - name: AZURE_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: mcp-azure-credentials
+              key: client-id
+        - name: AZURE_TENANT_ID
+          valueFrom:
+            secretKeyRef:
+              name: mcp-azure-credentials
+              key: tenant-id
+        - name: AZURE_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mcp-azure-credentials
+              key: client-secret
+        - name: AZURE_SESSION_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mcp-azure-credentials
+              key: session-secret
+        - name: AZURE_REDIRECT_URI
+          value: "https://mcp-dev-rules.satrack.com/auth/callback"
         - name: VSCODE_MCP_CONFIG
           value: /config/vscode/cline_mcp_settings.json
         - name: TZ

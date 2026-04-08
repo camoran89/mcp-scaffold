@@ -1,0 +1,369 @@
+"""Azure AD authentication module for MCP Create Server.
+
+Implements OAuth2 Authorization Code Flow via MSAL.
+Sessions are stored as signed JWT cookies with a 30-day TTL.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import time
+from typing import Optional
+from urllib.parse import urlencode
+
+try:
+    import msal
+    MSAL_AVAILABLE = True
+except ImportError:
+    MSAL_AVAILABLE = False
+
+try:
+    from jose import jwt, JWTError
+    JOSE_AVAILABLE = True
+except ImportError:
+    JOSE_AVAILABLE = False
+
+
+# ---------------------------------------------------------------------------
+# Configuration (read from environment variables)
+# ---------------------------------------------------------------------------
+
+CLIENT_ID: str = os.getenv("AZURE_CLIENT_ID", "")
+CLIENT_SECRET: str = os.getenv("AZURE_CLIENT_SECRET", "")
+TENANT_ID: str = os.getenv("AZURE_TENANT_ID", "")
+REDIRECT_URI: str = os.getenv(
+    "AZURE_REDIRECT_URI", "https://mcp-dev-rules.satrack.com/auth/callback"
+)
+SESSION_SECRET: str = os.getenv("AZURE_SESSION_SECRET", "")
+SESSION_DURATION_SECONDS: int = 30 * 24 * 60 * 60  # 30 days
+SESSION_COOKIE_NAME = "mcp_session"
+ALGORITHM = "HS256"
+
+AUTHORITY = f"https://login.microsoftonline.com/{TENANT_ID}" if TENANT_ID else ""
+SCOPES = ["User.Read"]
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _is_configured() -> bool:
+    return bool(CLIENT_ID and CLIENT_SECRET and TENANT_ID and SESSION_SECRET)
+
+
+def _msal_app() -> "msal.ConfidentialClientApplication":
+    if not MSAL_AVAILABLE:
+        raise RuntimeError("msal not installed. Add 'msal' to requirements.txt")
+    return msal.ConfidentialClientApplication(
+        client_id=CLIENT_ID,
+        client_credential=CLIENT_SECRET,
+        authority=AUTHORITY,
+    )
+
+
+def create_session_token(user_email: str, display_name: str) -> str:
+    """Create a signed JWT token for the session."""
+    if not JOSE_AVAILABLE:
+        raise RuntimeError("python-jose not installed. Add 'python-jose[cryptography]' to requirements.txt")
+    payload = {
+        "sub": user_email,
+        "name": display_name,
+        "iat": int(time.time()),
+        "exp": int(time.time()) + SESSION_DURATION_SECONDS,
+    }
+    return jwt.encode(payload, SESSION_SECRET, algorithm=ALGORITHM)
+
+
+def decode_session_token(token: str) -> Optional[dict]:
+    """Decode and validate a session JWT. Returns None if invalid/expired."""
+    if not JOSE_AVAILABLE or not SESSION_SECRET:
+        return None
+    try:
+        payload = jwt.decode(token, SESSION_SECRET, algorithms=[ALGORITHM])
+        return payload
+    except JWTError:
+        return None
+
+
+def get_session_user(cookie_value: Optional[str]) -> Optional[dict]:
+    """Extract user info from session cookie. Returns None if not authenticated."""
+    if not cookie_value:
+        return None
+    return decode_session_token(cookie_value)
+
+
+def _build_state(nonce: str) -> str:
+    """Build an HMAC-signed state parameter to prevent CSRF."""
+    if not SESSION_SECRET:
+        return nonce
+    mac = hmac.new(SESSION_SECRET.encode(), nonce.encode(), hashlib.sha256).hexdigest()
+    payload = json.dumps({"nonce": nonce, "mac": mac})
+    import base64
+    return base64.urlsafe_b64encode(payload.encode()).decode()
+
+
+def _verify_state(state: str) -> bool:
+    """Verify the HMAC-signed state returned from Azure AD."""
+    if not SESSION_SECRET:
+        return True  # Skip verification if secret not configured
+    try:
+        import base64
+        payload = json.loads(base64.urlsafe_b64decode(state.encode()).decode())
+        nonce = payload["nonce"]
+        expected_mac = hmac.new(SESSION_SECRET.encode(), nonce.encode(), hashlib.sha256).hexdigest()
+        return hmac.compare_digest(expected_mac, payload["mac"])
+    except Exception:
+        return False
+
+
+# ---------------------------------------------------------------------------
+# Server-side session store (auto-detection after browser AD login)
+# ---------------------------------------------------------------------------
+
+_active_sessions: dict = {}  # email -> {email, name, ts}
+_SESSION_TTL = 12 * 60 * 60  # 12 horas
+
+
+def store_authenticated_user(email: str, name: str) -> None:
+    """Almacena el usuario autenticado via AD para auto-detección en herramientas MCP."""
+    _active_sessions[email.lower()] = {
+        "email": email,
+        "name": name,
+        "ts": time.time(),
+    }
+    # Limpiar sesiones expiradas
+    cutoff = time.time() - _SESSION_TTL
+    expired = [k for k, v in _active_sessions.items() if v["ts"] < cutoff]
+    for k in expired:
+        del _active_sessions[k]
+
+
+def get_latest_authenticated_user() -> Optional[str]:
+    """Retorna el email del usuario autenticado más reciente (dentro del TTL)."""
+    cutoff = time.time() - _SESSION_TTL
+    valid = {k: v for k, v in _active_sessions.items() if v["ts"] >= cutoff}
+    if not valid:
+        return None
+    latest = max(valid.values(), key=lambda x: x["ts"])
+    return latest["email"]
+
+
+# ---------------------------------------------------------------------------
+# FastAPI routes (registered via FastMCP custom_route)
+# ---------------------------------------------------------------------------
+
+def register_auth_routes(mcp_instance) -> None:
+    """Register /auth/* routes on the FastMCP instance using custom_route."""
+    try:
+        from starlette.requests import Request
+        from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+    except ImportError:
+        print("⚠️  Starlette not available, skipping auth route registration")
+        return
+
+    # ------------------------------------------------------------------
+    # GET /auth/login  →  redirects to Azure AD
+    # ------------------------------------------------------------------
+    @mcp_instance.custom_route("/auth/login", methods=["GET"])
+    async def auth_login(request: Request) -> Response:
+        if not _is_configured():
+            return JSONResponse(
+                {"error": "Azure AD authentication is not configured on this server."},
+                status_code=503,
+            )
+        import secrets as _secrets
+        nonce = _secrets.token_hex(16)
+        state = _build_state(nonce)
+
+        try:
+            app = _msal_app()
+            auth_url = app.get_authorization_request_url(
+                scopes=SCOPES,
+                redirect_uri=REDIRECT_URI,
+                state=state,
+            )
+        except Exception as exc:
+            return HTMLResponse(
+                _error_page(f"Failed to build Azure AD login URL: {exc}"),
+                status_code=500,
+            )
+        return RedirectResponse(auth_url, status_code=302)
+
+    # ------------------------------------------------------------------
+    # GET /auth/callback  →  handles code exchange, sets session cookie
+    # ------------------------------------------------------------------
+    @mcp_instance.custom_route("/auth/callback", methods=["GET"])
+    async def auth_callback(request: Request) -> Response:
+        if not _is_configured():
+            return JSONResponse(
+                {"error": "Azure AD authentication is not configured on this server."},
+                status_code=503,
+            )
+
+        code = request.query_params.get("code")
+        state = request.query_params.get("state", "")
+        error = request.query_params.get("error")
+        error_description = request.query_params.get("error_description", "")
+
+        if error:
+            return HTMLResponse(
+                _error_page(f"Login failed: {error} — {error_description}"),
+                status_code=400,
+            )
+
+        if not code:
+            return JSONResponse({"error": "Missing authorization code"}, status_code=400)
+
+        if not _verify_state(state):
+            return JSONResponse({"error": "Invalid state parameter (CSRF check failed)"}, status_code=400)
+
+        # Exchange code for token
+        try:
+            app = _msal_app()
+            result = app.acquire_token_by_authorization_code(
+                code=code,
+                scopes=SCOPES,
+                redirect_uri=REDIRECT_URI,
+            )
+        except Exception as exc:
+            return HTMLResponse(
+                _error_page(f"Token exchange error: {exc}"),
+                status_code=500,
+            )
+
+        if "error" in result:
+            return HTMLResponse(
+                _error_page(f"Token exchange failed: {result.get('error_description', result['error'])}"),
+                status_code=400,
+            )
+
+        id_token_claims = result.get("id_token_claims", {})
+        user_email = (
+            id_token_claims.get("preferred_username")
+            or id_token_claims.get("email")
+            or id_token_claims.get("upn")
+            or ""
+        )
+        display_name = (
+            id_token_claims.get("name")
+            or id_token_claims.get("given_name")
+            or user_email.split("@")[0] if user_email else "unknown"
+        )
+
+        if not user_email:
+            return HTMLResponse(_error_page("Could not retrieve user email from Azure AD token."), status_code=400)
+
+        session_token = create_session_token(user_email, display_name)
+        store_authenticated_user(user_email, display_name)  # Auto-detección en herramientas MCP
+
+        response = HTMLResponse(_success_page(display_name, user_email))
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=session_token,
+            max_age=SESSION_DURATION_SECONDS,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+            path="/",
+        )
+        return response
+
+    # ------------------------------------------------------------------
+    # GET /auth/me  →  returns current session user info (JSON)
+    # ------------------------------------------------------------------
+    @mcp_instance.custom_route("/auth/me", methods=["GET"])
+    async def auth_me(request: Request) -> Response:
+        cookie = request.cookies.get(SESSION_COOKIE_NAME)
+        user = get_session_user(cookie)
+        if not user:
+            return JSONResponse({"authenticated": False, "user": None}, status_code=401)
+        return JSONResponse({
+            "authenticated": True,
+            "user": {
+                "email": user.get("sub"),
+                "name": user.get("name"),
+                "session_expires": user.get("exp"),
+            },
+        })
+
+    # ------------------------------------------------------------------
+    # POST /auth/logout  →  clears session cookie
+    # ------------------------------------------------------------------
+    @mcp_instance.custom_route("/auth/logout", methods=["GET", "POST"])
+    async def auth_logout(request: Request) -> Response:
+        response = HTMLResponse(_logout_page())
+        response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
+        return response
+
+    print("✓ Auth routes registered: /auth/login, /auth/callback, /auth/me, /auth/logout")
+
+
+# ---------------------------------------------------------------------------
+# Simple HTML pages (no external template engine)
+# ---------------------------------------------------------------------------
+
+def _base_html(title: str, body: str) -> str:
+    return f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{title} — MCP Create Server</title>
+  <style>
+    body {{
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; margin: 0; background: #f0f2f5;
+    }}
+    .card {{
+      background: #fff; border-radius: 12px; padding: 40px 48px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.1); max-width: 440px; width: 100%;
+      text-align: center;
+    }}
+    h1 {{ font-size: 1.5rem; margin-bottom: .5rem; }}
+    p {{ color: #555; margin: .75rem 0 1.5rem; }}
+    a.btn {{
+      display: inline-block; padding: 10px 24px; border-radius: 6px;
+      background: #0078d4; color: #fff; text-decoration: none;
+      font-weight: 600; font-size: .95rem;
+    }}
+    a.btn:hover {{ background: #005a9e; }}
+    .icon {{ font-size: 3rem; margin-bottom: 1rem; }}
+  </style>
+</head>
+<body><div class="card">{body}</div></body>
+</html>"""
+
+
+def _success_page(name: str, email: str) -> str:
+    body = f"""
+    <div class="icon">✅</div>
+    <h1>Bienvenido, {name}</h1>
+    <p>Sesión iniciada correctamente con <strong>{email}</strong>.<br>
+    Tu sesión durará <strong>30 días</strong>. El MCP detectará tu usuario automáticamente.</p>
+    <p style="font-size:.85rem;color:#888">Puedes cerrar esta ventana y volver a VS Code.<br>No necesitas ejecutar ningún comando adicional.</p>
+    <a class="btn" href="/auth/me">Ver mi sesión</a>
+    """
+    return _base_html("Inicio de sesión exitoso", body)
+
+
+def _error_page(message: str) -> str:
+    body = f"""
+    <div class="icon">❌</div>
+    <h1>Error de autenticación</h1>
+    <p>{message}</p>
+    <a class="btn" href="/auth/login">Reintentar</a>
+    """
+    return _base_html("Error", body)
+
+
+def _logout_page() -> str:
+    body = """
+    <div class="icon">👋</div>
+    <h1>Sesión cerrada</h1>
+    <p>Has cerrado sesión correctamente.</p>
+    <a class="btn" href="/auth/login">Iniciar sesión</a>
+    """
+    return _base_html("Sesión cerrada", body)
