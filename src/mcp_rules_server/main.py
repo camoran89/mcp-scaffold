@@ -1,4 +1,4 @@
-from pathlib import Path
+﻿from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastmcp import FastMCP
@@ -65,33 +65,27 @@ class RulesMCPServer:
     def _get_user_info(self) -> str:
         import json
 
-        result = {
+        GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
+
+        # Sesión autenticada via Azure AD (única fuente válida)
+        ad_user = get_latest_authenticated_user()
+        if ad_user and ad_user.lower() not in GENERIC_USERS:
+            return json.dumps({
+                "contact_mail": ad_user,
+                "contact_name": ad_user.split("@")[0].replace("_", " ").replace(".", " ").title(),
+                "username": ad_user.split("@")[0].replace("_", ".").lower(),
+                "source": "azure_ad",
+                "requires_login": False,
+            })
+
+        return json.dumps({
             "contact_name": None,
             "contact_mail": None,
             "username": None,
-            "source": "unknown",
-            "requires_identify": False
-        }
-
-        GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
-
-        # Sesion autenticada via Azure AD (unica fuente valida)
-        ad_user = get_latest_authenticated_user()
-        if ad_user and ad_user.lower() not in GENERIC_USERS:
-            result["contact_mail"] = ad_user
-            result["contact_name"] = ad_user.split("@")[0].replace("_", " ").replace(".", " ").title()
-            result["username"] = ad_user.split("@")[0].replace("_", ".").lower()
-            result["source"] = "azure_ad"
-            return json.dumps(result)
-
-        # Sin sesion
-        result["requires_identify"] = True
-        result["source"] = "none"
-        result["instructions"] = (
-            "No se detecto sesion activa. "
-            "Inicia sesion en: https://mcp-dev-rules.satrack.com/auth/login"
-        )
-        return json.dumps(result)
+            "source": "none",
+            "requires_login": True,
+            "login_url": "https://mcp-dev-rules.satrack.com/auth/login",
+        })
 
     def _validate_templates(self) -> str:
         import json
@@ -303,8 +297,7 @@ class RulesMCPServer:
                        "stack": "dotnet", "recommendations": [...]}
 
             ðŸ”§ CONFIGURACIÃ“N:
-            - identify: Registra usuario. params: {"user": "email", "ip": "...", "project": "..."}
-            - get_user_info: Info del usuario actual (contact-name y contact-mail). Sin params.
+            - get_user_info: Info del usuario autenticado actual. Sin params.
 
             Args:
                 action: Nombre de la acciÃ³n a ejecutar (ver lista arriba)
@@ -322,7 +315,7 @@ class RulesMCPServer:
 
             _base = str(BASE_DIR)
 
-            # --- Auth gate: require AD session for all actions except identify/get_user_info ---
+            # --- Auth gate: require AD session ---
             _PUBLIC_ACTIONS: set = set()  # Todas las acciones requieren Azure AD
             if action not in _PUBLIC_ACTIONS:
                 GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
@@ -413,7 +406,7 @@ class RulesMCPServer:
                     "error": f"Accion desconocida: {action}",
                     "available_actions": [
                         "validar", "agent_flow", "detect_stack", "list_stacks",
-                        "identify", "get_user_info", "validate_templates",
+                        "get_user_info", "validate_templates",
                         "create_project", "report_validation",
                     ],
                 })
