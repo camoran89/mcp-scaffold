@@ -185,12 +185,30 @@ def get_latest_authenticated_user() -> Optional[str]:
     return latest["email"]
 
 
+async def get_latest_authenticated_user_async(db=None) -> Optional[str]:
+    """Retorna el email del usuario autenticado. Intenta primero memoria/tmpfile,
+    luego PostgreSQL como fallback para sobrevivir reinicios del pod.
+    """
+    user = get_latest_authenticated_user()
+    if user:
+        return user
+    if db is not None:
+        try:
+            user = await db.get_latest_session()
+            if user:
+                store_authenticated_user(user, user)
+        except Exception:
+            pass
+    return user
+
+
 # ---------------------------------------------------------------------------
 # FastAPI routes (registered via FastMCP custom_route)
 # ---------------------------------------------------------------------------
 
-def register_auth_routes(mcp_instance) -> None:
+def register_auth_routes(mcp_instance, db=None) -> None:
     """Register /auth/* routes on the FastMCP instance using custom_route."""
+    _db = db
     try:
         from starlette.requests import Request
         from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -291,7 +309,13 @@ def register_auth_routes(mcp_instance) -> None:
             return HTMLResponse(_error_page("Could not retrieve user email from Azure AD token."), status_code=400)
 
         session_token = create_session_token(user_email, display_name)
-        store_authenticated_user(user_email, display_name)  # Auto-detección en herramientas MCP
+        store_authenticated_user(user_email, display_name)  # en memoria + tmpfile
+        # Persistir en PostgreSQL para sobrevivir reinicios del pod
+        if _db is not None:
+            try:
+                await _db.store_session(user_email, display_name)
+            except Exception as _e:
+                print(f"⚠️  No se pudo persistir sesión en PG: {_e}")
 
         response = HTMLResponse(_success_page(display_name, user_email))
         response.set_cookie(

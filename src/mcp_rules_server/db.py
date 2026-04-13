@@ -60,8 +60,31 @@ class PostgresClient:
                 await conn.execute(sql_queries.CREATE_INDEX_PROJECT)
                 await conn.execute(sql_queries.CREATE_INDEX_MCP_NAME)
                 await conn.execute(sql_queries.CREATE_INDEX_REPORT_STACK)
+                await conn.execute(sql_queries.CREATE_SESSIONS_TABLE)
         except Exception as e:
             print(f"⚠️  PostgreSQL schema creation failed: {e}")
+
+    async def store_session(self, email: str, display_name: str) -> None:
+        """Persist authenticated user session to PostgreSQL."""
+        if not self._enabled or not self.pool:
+            return
+        try:
+            async with self.pool.acquire() as conn:
+                await conn.execute(sql_queries.UPSERT_SESSION, email, display_name)
+        except Exception as e:
+            print(f"⚠️  PostgreSQL store_session failed: {e}")
+
+    async def get_latest_session(self) -> Optional[str]:
+        """Return email of most recently authenticated user (within 30 days)."""
+        if not self._enabled or not self.pool:
+            return None
+        try:
+            async with self.pool.acquire() as conn:
+                row = await conn.fetchrow(sql_queries.GET_LATEST_SESSION)
+                return str(row["email"]) if row else None
+        except Exception as e:
+            print(f"⚠️  PostgreSQL get_latest_session failed: {e}")
+            return None
 
     async def insert_report(
         self,

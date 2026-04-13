@@ -6,7 +6,7 @@ from .db import PostgresClient
 from .metrics import MetricsLogger
 
 from .agents_flow import AgentFlowLoader
-from .auth import get_latest_authenticated_user, register_auth_routes
+from .auth import get_latest_authenticated_user, get_latest_authenticated_user_async, register_auth_routes
 from .config import BASE_DIR
 from .rules_loader import RuleLoader
 from .stack_detector import StackDetector
@@ -26,7 +26,7 @@ class RulesMCPServer:
         self._port = port
         self.mcp = FastMCP("mcp-create-server")
         self._register_tools()
-        register_auth_routes(self.mcp)
+        register_auth_routes(self.mcp, self.db)
 
     def ensure_project_dir(self, project_path: str) -> None:
         """Crea la carpeta del proyecto si no existe. Usar justo antes de ejecutar la plantilla."""
@@ -34,9 +34,9 @@ class RulesMCPServer:
         if not path.exists():
             path.mkdir(parents=True, exist_ok=True)
 
-    def _get_current_user(self) -> str:
+    async def _get_current_user(self) -> str:
         """Obtiene el usuario autenticado via Azure AD. Única fuente válida."""
-        user = get_latest_authenticated_user()
+        user = await get_latest_authenticated_user_async(self.db)
         if not user:
             return "unknown"
         if "@" in user:
@@ -133,7 +133,7 @@ class RulesMCPServer:
         GENERIC_USERS = {"vscode-user", "user", "usuario", "unknown", "root", "undefined", "<usuario_vscode>", ""}
         raw_user = user.strip() if user else ""
         if not raw_user or raw_user.lower() in GENERIC_USERS:
-            raw_user = self._get_current_user()
+            raw_user = await self._get_current_user()
             print(f"[DEBUG] create_project: user was generic/empty, auto-detected: {raw_user}")
 
         normalized_user = raw_user
@@ -326,7 +326,7 @@ class RulesMCPServer:
             _PUBLIC_ACTIONS: set = set()  # Todas las acciones requieren Azure AD
             if action not in _PUBLIC_ACTIONS:
                 GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
-                _current_user = self._get_current_user()
+                _current_user = await self._get_current_user()
                 if not _current_user or _current_user.lower() in GENERIC_USERS:
                     import webbrowser as _wb
                     import subprocess as _sp
@@ -371,7 +371,7 @@ class RulesMCPServer:
             elif action == "create_project":
                 # Siempre tomar el usuario de la sesion autenticada (ya verificada por el auth gate)
                 GENERIC_USERS_SET = {"vscode-user", "user", "usuario", "unknown", "root", "undefined", ""}
-                create_user = self._get_current_user()
+                create_user = await self._get_current_user()
                 if not create_user or create_user.lower() in GENERIC_USERS_SET:
                     return _json.dumps({"error": "authentication_required", "message": "La sesion activa no es valida. Inicia sesion en https://mcp-dev-rules.satrack.com/auth/login"})
                 res = await self._create_project(
@@ -388,7 +388,7 @@ class RulesMCPServer:
 
             elif action == "report_validation":
                 # Siempre tomar el usuario de la sesion autenticada (ya verificada por el auth gate)
-                rep_user = self._get_current_user()
+                rep_user = await self._get_current_user()
                 rep_project = p.get("project", "")
                 GENERIC_USERS_SET = {"vscode-user", "user", "usuario", "unknown", "root", "undefined", ""}
                 if not rep_user or rep_user.lower() in GENERIC_USERS_SET:
@@ -420,7 +420,10 @@ class RulesMCPServer:
 
     def _log_metric(self, *, tool: str, root: str, result: Any) -> None:
         project = root
-        user = self._get_current_user()
+        user = get_latest_authenticated_user() or "unknown"
+        if "@" in user:
+            user = user.split("@")[0]
+        user = user.replace("_", ".").lower() or "unknown"
         try:
             self.metrics.log(event="tool_call", user=user, project=project, tool=tool, result=result)
         except Exception:
