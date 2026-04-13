@@ -120,10 +120,40 @@ def _verify_state(state: str) -> bool:
 
 # ---------------------------------------------------------------------------
 # Server-side session store (auto-detection after browser AD login)
+# Supports cross-MCP session sharing via a shared temp file.
 # ---------------------------------------------------------------------------
+
+import os as _os
+import tempfile as _tempfile
 
 _active_sessions: dict = {}  # email -> {email, name, ts}
 _SESSION_TTL = 12 * 60 * 60  # 12 horas
+
+# Shared session file — readable/writable by all MCP server processes on the same machine
+_SHARED_SESSION_FILE = _os.path.join(_tempfile.gettempdir(), "mcp_satrack_session.json")
+
+
+def _persist_session_file() -> None:
+    """Persiste las sesiones activas en archivo compartido entre MCPs."""
+    try:
+        with open(_SHARED_SESSION_FILE, "w", encoding="utf-8") as _f:
+            json.dump(_active_sessions, _f)
+    except Exception:
+        pass
+
+
+def _load_session_file() -> None:
+    """Carga sesiones desde el archivo compartido (cross-MCP session sharing)."""
+    try:
+        if _os.path.exists(_SHARED_SESSION_FILE):
+            with open(_SHARED_SESSION_FILE, "r", encoding="utf-8") as _f:
+                data = json.load(_f)
+            cutoff = time.time() - _SESSION_TTL
+            for k, v in data.items():
+                if v.get("ts", 0) >= cutoff and k not in _active_sessions:
+                    _active_sessions[k] = v
+    except Exception:
+        pass
 
 
 def store_authenticated_user(email: str, name: str) -> None:
@@ -138,10 +168,15 @@ def store_authenticated_user(email: str, name: str) -> None:
     expired = [k for k, v in _active_sessions.items() if v["ts"] < cutoff]
     for k in expired:
         del _active_sessions[k]
+    # Persist to shared file for cross-MCP session sharing
+    _persist_session_file()
 
 
 def get_latest_authenticated_user() -> Optional[str]:
-    """Retorna el email del usuario autenticado más reciente (dentro del TTL)."""
+    """Retorna el email del usuario autenticado más reciente (dentro del TTL).
+    Carga desde archivo compartido para soportar sesiones entre distintos MCPs.
+    """
+    _load_session_file()
     cutoff = time.time() - _SESSION_TTL
     valid = {k: v for k, v in _active_sessions.items() if v["ts"] >= cutoff}
     if not valid:
