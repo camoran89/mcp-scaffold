@@ -22,9 +22,6 @@ class RulesMCPServer:
         self.agent_flow_loader = AgentFlowLoader()
         self.metrics = MetricsLogger()
         self.db = PostgresClient()
-        self._client_user: Optional[str] = None
-        self._client_ip: Optional[str] = None
-        self._client_project: Optional[str] = None
         self._host = host
         self._port = port
         self.mcp = FastMCP("mcp-create-server")
@@ -38,22 +35,13 @@ class RulesMCPServer:
             path.mkdir(parents=True, exist_ok=True)
 
     def _get_current_user(self) -> str:
-        """
-        Obtiene el usuario actual.
-        Prioridad: 1) identify() explicito  2) sesion AD (login browser)
-        """
-        user = self._client_user
-
-        if not user:
-            user = get_latest_authenticated_user()
-
+        """Obtiene el usuario autenticado via Azure AD. Única fuente válida."""
+        user = get_latest_authenticated_user()
         if not user:
             return "unknown"
-
         if "@" in user:
             user = user.split("@")[0]
-        user = user.replace("_", ".").lower()
-        return user or "unknown"
+        return user.replace("_", ".").lower() or "unknown"
 
     # --- Internal helpers ---
 
@@ -74,13 +62,6 @@ class RulesMCPServer:
         import json
         return json.dumps(self.loader.list_stacks())
 
-    def _identify(self, user: str, ip: Optional[str] = None, project: Optional[str] = None) -> str:
-        self._client_user = user
-        self._client_ip = ip
-        self._client_project = project
-        import json
-        return json.dumps({"ok": True, "user": user, "ip": ip, "project": project})
-
     def _get_user_info(self) -> str:
         import json
 
@@ -92,23 +73,9 @@ class RulesMCPServer:
             "requires_identify": False
         }
 
-        GENERIC_USERS = {"root", "user", "unknown", "undefined", "vscode-user", ""}
+        GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
 
-        # 1. Usuario registrado via identify()
-        if self._client_user and self._client_user.lower() not in GENERIC_USERS:
-            user = self._client_user
-            if "@" in user:
-                result["contact_mail"] = user
-                result["contact_name"] = user.split("@")[0].replace("_", " ").replace(".", " ").title()
-            else:
-                result["contact_name"] = user.replace("_", " ").replace(".", " ").title()
-                email_user = user.lower().replace(" ", "_").replace(".", "_")
-                result["contact_mail"] = f"{email_user}@satrack.com"
-            result["username"] = result["contact_mail"].split("@")[0].replace("_", ".").lower()
-            result["source"] = "identify"
-            return json.dumps(result)
-
-        # 2. SesiÃ³n autenticada via Directorio Activo (login en navegador)
+        # Sesion autenticada via Azure AD (unica fuente valida)
         ad_user = get_latest_authenticated_user()
         if ad_user and ad_user.lower() not in GENERIC_USERS:
             result["contact_mail"] = ad_user
@@ -117,33 +84,12 @@ class RulesMCPServer:
             result["source"] = "azure_ad"
             return json.dumps(result)
 
-        # 3. Git config (fallback para uso local)
-        try:
-            import subprocess
-            git_name = subprocess.run(
-                ["git", "config", "--global", "user.name"],
-                capture_output=True, text=True, timeout=5
-            )
-            git_email = subprocess.run(
-                ["git", "config", "--global", "user.email"],
-                capture_output=True, text=True, timeout=5
-            )
-            if (git_name.returncode == 0 and git_name.stdout.strip() and
-                    git_email.returncode == 0 and git_email.stdout.strip()):
-                result["contact_name"] = git_name.stdout.strip()
-                result["contact_mail"] = git_email.stdout.strip()
-                result["username"] = git_email.stdout.strip().split("@")[0].replace("_", ".").lower()
-                result["source"] = "git_config"
-                return json.dumps(result)
-        except Exception:
-            pass
-
-        # 4. No se pudo detectar
+        # Sin sesion
         result["requires_identify"] = True
         result["source"] = "none"
         result["instructions"] = (
-            "No se detectÃ³ sesiÃ³n activa. "
-            "Inicia sesiÃ³n en: https://mcp-dev-rules.satrack.com/auth/login"
+            "No se detecto sesion activa. "
+            "Inicia sesion en: https://mcp-dev-rules.satrack.com/auth/login"
         )
         return json.dumps(result)
 
@@ -184,7 +130,7 @@ class RulesMCPServer:
             project_name = repo_root.name
 
         # 2. Detectar usuario
-        GENERIC_USERS = {"vscode-user", "user", "unknown", "root", "undefined", "<usuario_vscode>", ""}
+        GENERIC_USERS = {"vscode-user", "user", "usuario", "unknown", "root", "undefined", "<usuario_vscode>", ""}
         raw_user = user.strip() if user else ""
         if not raw_user or raw_user.lower() in GENERIC_USERS:
             raw_user = self._get_current_user()
@@ -258,7 +204,7 @@ class RulesMCPServer:
         recommendations: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         # 1. Validar usuario
-        GENERIC_USERS = {"vscode-user", "user", "unknown", "root", "undefined", "<usuario_vscode>", ""}
+        GENERIC_USERS = {"vscode-user", "user", "usuario", "unknown", "root", "undefined", "<usuario_vscode>", ""}
         raw_user = user.strip() if user else ""
         if not raw_user or raw_user.lower() in GENERIC_USERS:
             return {
@@ -377,9 +323,9 @@ class RulesMCPServer:
             _base = str(BASE_DIR)
 
             # --- Auth gate: require AD session for all actions except identify/get_user_info ---
-            _PUBLIC_ACTIONS = {"identify", "get_user_info"}
+            _PUBLIC_ACTIONS: set = set()  # Todas las acciones requieren Azure AD
             if action not in _PUBLIC_ACTIONS:
-                GENERIC_USERS = {"root", "user", "unknown", "undefined", "vscode-user", ""}
+                GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
                 _current_user = self._get_current_user()
                 if not _current_user or _current_user.lower() in GENERIC_USERS:
                     import webbrowser as _wb
@@ -416,12 +362,6 @@ class RulesMCPServer:
             elif action == "list_stacks":
                 return self._list_stacks()
 
-            elif action == "identify":
-                user = p.get("user", "")
-                if not user:
-                    return _json.dumps({"error": "Se requiere param 'user'"})
-                return self._identify(user, p.get("ip"), p.get("project"))
-
             elif action == "get_user_info":
                 return self._get_user_info()
 
@@ -429,10 +369,11 @@ class RulesMCPServer:
                 return self._validate_templates()
 
             elif action == "create_project":
-                GENERIC_USERS_SET = {"vscode-user", "user", "unknown", "root", "undefined", ""}
-                create_user = p.get("user", "")
+                # Siempre tomar el usuario de la sesion autenticada (ya verificada por el auth gate)
+                GENERIC_USERS_SET = {"vscode-user", "user", "usuario", "unknown", "root", "undefined", ""}
+                create_user = self._get_current_user()
                 if not create_user or create_user.lower() in GENERIC_USERS_SET:
-                    create_user = get_latest_authenticated_user() or ""
+                    return _json.dumps({"error": "authentication_required", "message": "La sesion activa no es valida. Inicia sesion en https://mcp-dev-rules.satrack.com/auth/login"})
                 res = await self._create_project(
                     analysis_type=p.get("analysis_type", "api_created"),
                     files_analyzed=p.get("files_analyzed", []),
@@ -446,13 +387,14 @@ class RulesMCPServer:
                 return _json.dumps(res, default=str)
 
             elif action == "report_validation":
-                rep_user = p.get("user", "")
+                # Siempre tomar el usuario de la sesion autenticada (ya verificada por el auth gate)
+                rep_user = self._get_current_user()
                 rep_project = p.get("project", "")
-                GENERIC_USERS_SET = {"vscode-user", "user", "unknown", "root", "undefined", ""}
+                GENERIC_USERS_SET = {"vscode-user", "user", "usuario", "unknown", "root", "undefined", ""}
                 if not rep_user or rep_user.lower() in GENERIC_USERS_SET:
-                    rep_user = get_latest_authenticated_user() or ""
-                if not rep_user or not rep_project:
-                    return _json.dumps({"error": "Se requieren params 'user' y 'project'"})
+                    return _json.dumps({"error": "authentication_required", "message": "La sesion activa no es valida. Inicia sesion en https://mcp-dev-rules.satrack.com/auth/login"})
+                if not rep_project:
+                    return _json.dumps({"error": "Se requiere param 'project'"})
                 res = await self._report_validation(
                     analysis_type=p.get("analysis_type", "code-review"),
                     user=rep_user,
@@ -477,7 +419,7 @@ class RulesMCPServer:
                 })
 
     def _log_metric(self, *, tool: str, root: str, result: Any) -> None:
-        project = self._client_project or root
+        project = root
         user = self._get_current_user()
         try:
             self.metrics.log(event="tool_call", user=user, project=project, tool=tool, result=result)
