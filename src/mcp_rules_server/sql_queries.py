@@ -24,7 +24,7 @@ ON CONFLICT (email) DO UPDATE
 
 GET_LATEST_SESSION = """
 SELECT email FROM mcp_sessions
-WHERE updated_at >= NOW() - INTERVAL '30 days'
+WHERE updated_at >= NOW() - INTERVAL '12 hours'
 ORDER BY updated_at DESC
 LIMIT 1
 """
