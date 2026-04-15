@@ -165,7 +165,8 @@ git config --global user.email
 ```
 execute(action="get_user_info", params='{"user": "tu.email@satrack.com"}')
 ```
-Si retorna `source: "azure_ad_session"`, el valor NO es confiable — usa Opción A.
+Si retorna `source: "azure_ad_session"` **o** `requires_identify: true`, el valor NO es confiable — usa Opción A obligatoriamente.
+Si retorna `requires_login: true`, no hay sesión activa — inicia sesión en `https://mcp-dev-rules.satrack.com/auth/login`.
 
 Usar el email/username obtenido como parámetro `user` en `create_project`.
 

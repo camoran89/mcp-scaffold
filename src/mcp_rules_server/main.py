@@ -140,15 +140,23 @@ class RulesMCPServer:
         except (RuntimeError, ImportError):
             pass
 
-        # 2. Fallback: sesion global (legacy)
-        ad_user = get_latest_authenticated_user()
+        # 2. Sesion activa en memoria/tmpfile (TTL 12h) — en servidor compartido
+        #    no identifica al llamante actual. Devuelve requires_identify=True.
+        ad_user = get_latest_authenticated_user()  # memory/tmpfile only, TTL 12h
         if ad_user and ad_user.lower() not in GENERIC_USERS:
+            display = ad_user.split("@")[0] if "@" in ad_user else ad_user
             return json.dumps({
-                "contact_mail": ad_user,
-                "contact_name": ad_user.split("@")[0].replace("_", " ").replace(".", " ").title(),
+                "contact_mail": ad_user if "@" in ad_user else None,
+                "contact_name": display.replace("_", " ").replace(".", " ").title(),
                 "username": ad_user.split("@")[0].replace("_", ".").lower(),
-                "source": "azure_ad",
+                "source": "azure_ad_session_last_login_warning",
                 "requires_login": False,
+                "requires_identify": True,
+                "warning": (
+                    "Sesion compartida detectada. No se puede confirmar que este sea TU usuario. "
+                    "Pasa 'user' con tu email (git config user.email) para identificarte correctamente."
+                ),
+                "login_url": "https://mcp-dev-rules.satrack.com/auth/login",
             })
 
         return json.dumps({
@@ -157,6 +165,7 @@ class RulesMCPServer:
             "username": None,
             "source": "none",
             "requires_login": True,
+            "requires_identify": True,
             "login_url": "https://mcp-dev-rules.satrack.com/auth/login",
         })
 
