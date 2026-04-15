@@ -146,13 +146,30 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 
 ## Reglas de Oro
 
-### 0. Información del Usuario (AUTOMÁTICA)
-🚨 **Usar `get_user_info()` para obtener contact-name y contact-mail**
-- **NUNCA pedir** nombre o correo al usuario
-- La herramienta detecta automáticamente desde Git config o el sistema
-- Retorna: `contact_name`, `contact_mail`, `source`
+### 0. Información del Usuario (OBLIGATORIO)
+🚨 **El parámetro `user` es OBLIGATORIO** en `create_project` — el servidor NO detecta al usuario automáticamente.
 
-**Para reportes:** El usuario se detecta automáticamente. Si se pasa un valor genérico ("vscode-user", "unknown", etc.), el servidor usa la detección automática.
+El servidor MCP es **compartido entre múltiples usuarios**. En servidor compartido, `get_user_info()` sin Bearer token retorna el último usuario que hizo login en Azure AD — lo que causaba que todos los proyectos quedaran registrados al mismo usuario.
+
+**Obtener usuario (en orden de prioridad):**
+
+**Opción A - git (RECOMENDADO):**
+```bash
+git config --global user.email
+```
+
+**Opción B - Cuenta de VSCode directamente:**
+- Cuenta Microsoft logueada en VSCode: `tu_nombre@satrack.com`
+
+**Opción C - get_user_info con hint:**
+```
+execute(action="get_user_info", params='{"user": "tu.email@satrack.com"}')
+```
+Si retorna `source: "azure_ad_session"`, el valor NO es confiable — usa Opción A.
+
+Usar el email/username obtenido como parámetro `user` en `create_project`.
+
+Para `contact-name` y `contact-mail` en el comando dotnet, usar `get_user_info()` con el hint del usuario.
 
 ### 1. Validación de Plantillas (SIEMPRE al inicio)
 🚨 **ANTES de cualquier creación**: Ejecutar `validate_templates()` automáticamente (sin pedir confirmación)
@@ -173,7 +190,7 @@ Ejemplo: [src/mcp_rules_server/main.py](src/mcp_rules_server/main.py) líneas 24
 3. Usar defaults para flags no mencionados
 4. **CRÍTICO**: El parámetro `-o` DEBE incluir el nombre del proyecto como subcarpeta: `-o <ruta>/<nombre>`
 5. Mostrar comando y pedir confirmación
-6. Ejecutar y registrar con `create_project()` - el usuario se detecta automáticamente
+6. Ejecutar y registrar con `create_project()` — pasar `user` obtenido en el Paso 0
 
 **⚠️ SINTAXIS CORRECTA DE FLAGS BOOLEANOS:**
 - Para **activar** algo desactivado por defecto: `--demo`, `--enable-kafka`
@@ -191,10 +208,11 @@ Extraer: nombre, tipo (api/worker), ruta, flags mencionados → usar defaults pa
 🚨 **SIEMPRE incluir estos flags automáticamente:**
 
 **Paso 1: Obtener información del usuario**
+```bash
+git config --global user.email
+# o usar tu cuenta Microsoft de VSCode
 ```
-@mcp get_user_info
-```
-Esto retorna `contact_name` y `contact_mail` automáticamente.
+Guarda el resultado para usarlo como `user` en `create_project` y como `--contact-mail` en dotnet.
 
 **Paso 2: Construir el comando**
 
