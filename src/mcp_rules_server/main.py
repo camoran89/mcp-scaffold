@@ -6,7 +6,7 @@ from .db import PostgresClient
 from .metrics import MetricsLogger
 
 from .agents_flow import AgentFlowLoader
-from .auth import get_latest_authenticated_user, get_latest_authenticated_user_async, register_auth_routes
+from .auth import get_latest_authenticated_user, get_latest_authenticated_user_async, register_auth_routes, resolve_user_from_bearer_token
 from .config import BASE_DIR
 from .rules_loader import RuleLoader
 from .stack_detector import StackDetector
@@ -35,10 +35,27 @@ class RulesMCPServer:
             path.mkdir(parents=True, exist_ok=True)
 
     async def _get_current_user(self) -> str:
-        """Obtiene el usuario autenticado via Azure AD. Única fuente válida."""
+        """Obtiene el usuario autenticado. Prioridad: HTTP Bearer token > sesión global."""
+        # 1. Per-request: leer token JWT del header Authorization
+        try:
+            from fastmcp.server.dependencies import get_http_headers
+            headers = get_http_headers()
+            auth_header = headers.get("authorization", "")
+            user = resolve_user_from_bearer_token(auth_header)
+            if user:
+                return self._normalize_user(user)
+        except (RuntimeError, ImportError):
+            pass  # Not in HTTP context or fastmcp version doesn't support it
+
+        # 2. Fallback: sesión global (legacy — devuelve el último login)
         user = await get_latest_authenticated_user_async(self.db)
         if not user:
             return "unknown"
+        return self._normalize_user(user)
+
+    @staticmethod
+    def _normalize_user(user: str) -> str:
+        """Normaliza email a username: quita dominio, reemplaza _ por ., minúsculas."""
         if "@" in user:
             user = user.split("@")[0]
         return user.replace("_", ".").lower() or "unknown"
@@ -67,7 +84,24 @@ class RulesMCPServer:
 
         GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
 
-        # Sesión autenticada via Azure AD (única fuente válida)
+        # 1. Per-request: Bearer token del header Authorization
+        try:
+            from fastmcp.server.dependencies import get_http_headers
+            headers = get_http_headers()
+            auth_header = headers.get("authorization", "")
+            ad_user = resolve_user_from_bearer_token(auth_header)
+            if ad_user and ad_user.lower() not in GENERIC_USERS:
+                return json.dumps({
+                    "contact_mail": ad_user,
+                    "contact_name": ad_user.split("@")[0].replace("_", " ").replace(".", " ").title(),
+                    "username": ad_user.split("@")[0].replace("_", ".").lower(),
+                    "source": "bearer_token",
+                    "requires_login": False,
+                })
+        except (RuntimeError, ImportError):
+            pass
+
+        # 2. Fallback: sesion global (legacy)
         ad_user = get_latest_authenticated_user()
         if ad_user and ad_user.lower() not in GENERIC_USERS:
             return json.dumps({
@@ -413,10 +447,18 @@ class RulesMCPServer:
 
     def _log_metric(self, *, tool: str, root: str, result: Any) -> None:
         project = root
-        user = get_latest_authenticated_user() or "unknown"
-        if "@" in user:
-            user = user.split("@")[0]
-        user = user.replace("_", ".").lower() or "unknown"
+        try:
+            from fastmcp.server.dependencies import get_http_headers
+            headers = get_http_headers()
+            auth_header = headers.get("authorization", "")
+            user = resolve_user_from_bearer_token(auth_header)
+            if user:
+                user = self._normalize_user(user)
+            else:
+                raise RuntimeError("no bearer token")
+        except (RuntimeError, ImportError):
+            user = get_latest_authenticated_user() or "unknown"
+            user = self._normalize_user(user)
         try:
             self.metrics.log(event="tool_call", user=user, project=project, tool=tool, result=result)
         except Exception:

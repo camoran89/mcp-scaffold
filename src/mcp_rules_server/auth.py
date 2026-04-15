@@ -94,6 +94,26 @@ def get_session_user(cookie_value: Optional[str]) -> Optional[dict]:
     return decode_session_token(cookie_value)
 
 
+def resolve_user_from_bearer_token(authorization: str) -> Optional[str]:
+    """Extract user email from a Bearer token (JWT session token).
+
+    Args:
+        authorization: Value of the Authorization header (e.g. 'Bearer ey...').
+
+    Returns:
+        User email if the token is valid, None otherwise.
+    """
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization[7:].strip()
+    if not token:
+        return None
+    payload = decode_session_token(token)
+    if not payload:
+        return None
+    return payload.get("sub")
+
+
 def _build_state(nonce: str) -> str:
     """Build an HMAC-signed state parameter to prevent CSRF."""
     if not SESSION_SECRET:
@@ -317,7 +337,7 @@ def register_auth_routes(mcp_instance, db=None) -> None:
             except Exception as _e:
                 print(f"⚠️  No se pudo persistir sesión en PG: {_e}")
 
-        response = HTMLResponse(_success_page(display_name, user_email))
+        response = HTMLResponse(_success_page(display_name, user_email, session_token))
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
             value=session_token,
@@ -396,13 +416,35 @@ def _base_html(title: str, body: str) -> str:
 </html>"""
 
 
-def _success_page(name: str, email: str) -> str:
+def _success_page(name: str, email: str, token: str = "") -> str:
+    token_section = ""
+    if token:
+        token_section = f"""
+        <hr style="margin:1.5rem 0;border:none;border-top:1px solid #e0e0e0">
+        <h2 style="font-size:1.1rem;margin-bottom:.5rem">Configuración VS Code (OBLIGATORIO)</h2>
+        <p style="font-size:.85rem;color:#555;margin-bottom:.75rem">
+          Agrega este header a tu configuración MCP en VS Code para que tus reportes
+          queden <strong>a tu nombre</strong>:
+        </p>
+        <div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:12px;text-align:left;font-family:monospace;font-size:.78rem;overflow-x:auto;word-break:break-all">
+          <pre style="margin:0;white-space:pre-wrap">"headers": {{
+  "Authorization": "Bearer {token}"
+}}</pre>
+        </div>
+        <p style="font-size:.78rem;color:#888;margin-top:.5rem">
+          Token válido por 30 días. Sin este header todos los reportes se asignan al último login global.
+        </p>
+        <button onclick="navigator.clipboard.writeText('Bearer {token}')" class="btn" style="margin-top:.75rem;font-size:.85rem;padding:8px 16px;cursor:pointer;border:none">
+          📋 Copiar Token
+        </button>
+        """
     body = f"""
     <div class="icon">✅</div>
     <h1>Bienvenido, {name}</h1>
     <p>Sesión iniciada correctamente con <strong>{email}</strong>.<br>
-    Tu sesión durará <strong>30 días</strong>. El MCP detectará tu usuario automáticamente.</p>
-    <p style="font-size:.85rem;color:#888">Puedes cerrar esta ventana y volver a VS Code.<br>No necesitas ejecutar ningún comando adicional.</p>
+    Tu sesión durará <strong>30 días</strong>.</p>
+    {token_section}
+    <p style="font-size:.85rem;color:#888;margin-top:1rem">Puedes cerrar esta ventana y volver a VS Code.</p>
     <a class="btn" href="/auth/me">Ver mi sesión</a>
     """
     return _base_html("Inicio de sesión exitoso", body)
