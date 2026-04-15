@@ -53,6 +53,45 @@ class RulesMCPServer:
             return "unknown"
         return self._normalize_user(user)
 
+    _GENERIC_USERS_SET = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
+
+    async def _resolve_user_for_request(self, p: dict, strict: bool = False) -> str:
+        """Resuelve el usuario real de la solicitud.
+
+        Prioridad:
+          1. Bearer token (criptograficamente verificado — identidad por solicitud)
+          2. Parametro 'user' del request (provisto explicitamente por el agente/IDE)
+          3. Ultima sesion global (solo si strict=False — NO usar para reportes:
+             en servidor compartido devuelve el ultimo login, no al caller real)
+        """
+        # 1. Bearer token
+        try:
+            from fastmcp.server.dependencies import get_http_headers
+            headers = get_http_headers()
+            auth_header = headers.get("authorization", "")
+            bearer_user = resolve_user_from_bearer_token(auth_header)
+            if bearer_user:
+                return self._normalize_user(bearer_user)
+        except (RuntimeError, ImportError):
+            pass
+
+        # 2. Parametro 'user' del request
+        param_user = (p.get("user") or "").strip()
+        if param_user:
+            normalized = self._normalize_user(param_user)
+            if normalized and normalized.lower() not in self._GENERIC_USERS_SET:
+                return normalized
+
+        # 3. Ultima sesion global — solo para auth gate (verifica que alguien haya hecho login).
+        #    NO usar con strict=True: devuelve el ultimo usuario que hizo login en Azure AD,
+        #    causando que todos los reportes sin Bearer queden registrados a ese usuario.
+        if not strict:
+            fallback = await get_latest_authenticated_user_async(self.db)
+            if fallback:
+                return self._normalize_user(fallback)
+
+        return "unknown"
+
     @staticmethod
     def _normalize_user(user: str) -> str:
         """Normaliza email a username: quita dominio, reemplaza _ por ., minúsculas."""
@@ -352,9 +391,8 @@ class RulesMCPServer:
             # --- Auth gate: require AD session ---
             _PUBLIC_ACTIONS: set = set()  # Todas las acciones requieren Azure AD
             if action not in _PUBLIC_ACTIONS:
-                GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
-                _current_user = await self._get_current_user()
-                if not _current_user or _current_user.lower() in GENERIC_USERS:
+                _current_user = await self._resolve_user_for_request(p)
+                if not _current_user or _current_user.lower() in self._GENERIC_USERS_SET:
                     import webbrowser as _wb
                     import subprocess as _sp
                     import sys as _sys
@@ -396,11 +434,10 @@ class RulesMCPServer:
                 return self._validate_templates()
 
             elif action == "create_project":
-                # Siempre tomar el usuario de la sesion autenticada (ya verificada por el auth gate)
-                GENERIC_USERS_SET = {"vscode-user", "user", "usuario", "unknown", "root", "undefined", ""}
-                create_user = await self._get_current_user()
-                if not create_user or create_user.lower() in GENERIC_USERS_SET:
-                    return _json.dumps({"error": "authentication_required", "message": "La sesion activa no es valida. Inicia sesion en https://mcp-dev-rules.satrack.com/auth/login"})
+                # Resolver identidad: Bearer token > param 'user' (del IDE) > FALLO (strict)
+                create_user = await self._resolve_user_for_request(p, strict=True)
+                if not create_user or create_user.lower() in self._GENERIC_USERS_SET:
+                    return _json.dumps({"error": "user_required", "message": "No se pudo identificar al usuario. Pasa el parametro 'user' con tu email o username del IDE (ej: git config user.email).", "hint": "Agrega 'user': 'tu.nombre@satrack.com' en los params"})
                 res = await self._create_project(
                     analysis_type=p.get("analysis_type", "api_created"),
                     files_analyzed=p.get("files_analyzed", []),
@@ -414,12 +451,11 @@ class RulesMCPServer:
                 return _json.dumps(res, default=str)
 
             elif action == "report_validation":
-                # Siempre tomar el usuario de la sesion autenticada (ya verificada por el auth gate)
-                rep_user = await self._get_current_user()
+                # Resolver identidad: Bearer token > param 'user' (del IDE) > FALLO (strict)
+                rep_user = await self._resolve_user_for_request(p, strict=True)
                 rep_project = p.get("project", "")
-                GENERIC_USERS_SET = {"vscode-user", "user", "usuario", "unknown", "root", "undefined", ""}
-                if not rep_user or rep_user.lower() in GENERIC_USERS_SET:
-                    return _json.dumps({"error": "authentication_required", "message": "La sesion activa no es valida. Inicia sesion en https://mcp-dev-rules.satrack.com/auth/login"})
+                if not rep_user or rep_user.lower() in self._GENERIC_USERS_SET:
+                    return _json.dumps({"error": "user_required", "message": "No se pudo identificar al usuario. Pasa el parametro 'user' con tu email o username del IDE (ej: git config user.email).", "hint": "Agrega 'user': 'tu.nombre@satrack.com' en los params"})
                 if not rep_project:
                     return _json.dumps({"error": "Se requiere param 'project'"})
                 res = await self._report_validation(
