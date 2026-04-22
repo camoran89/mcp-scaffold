@@ -72,6 +72,43 @@ def _email_matches_allowed_domains(email: str) -> bool:
     return not ALLOWED_EMAIL_DOMAINS or domain in ALLOWED_EMAIL_DOMAINS
 
 
+def _get_canonical_email(id_token_claims: dict) -> str:
+    """Extract the real external email from token claims.
+
+    For B2B guest accounts the ``preferred_username`` field may look like
+    ``user_outlook.com#EXT#@tenant.onmicrosoft.com``.  In that case we
+    reconstruct the original email (``user@outlook.com``) so domain checks
+    work correctly against the *actual* address, not the guest UPN.
+    """
+    raw = (
+        id_token_claims.get("preferred_username")
+        or id_token_claims.get("email")
+        or id_token_claims.get("upn")
+        or ""
+    )
+    raw = raw.strip()
+    if "#EXT#" in raw:
+        ext_part = raw.split("#EXT#")[0]  # e.g. "user_outlook.com"
+        if "_" in ext_part:
+            idx = ext_part.rfind("_")
+            candidate = ext_part[:idx] + "@" + ext_part[idx + 1:]
+            if "." in ext_part[idx + 1:]:
+                return _normalize_identifier(candidate)
+    return _normalize_identifier(raw)
+
+
+def _is_personal_msa_account(id_token_claims: dict) -> bool:
+    """Return True when the token belongs to a personal Microsoft/Outlook account."""
+    if str(id_token_claims.get("acct", "")) == "1":
+        return True
+    _MSA_TENANT = "9188040d-6c67-4c5b-b112-36a304b66dad"
+    iss = str(id_token_claims.get("iss", "")).lower()
+    if _MSA_TENANT in iss:
+        return True
+    tid = str(id_token_claims.get("tid", "")).strip().lower()
+    return tid == _MSA_TENANT
+
+
 def _claims_match_expected_tenant(id_token_claims: dict) -> bool:
     """Return True when the token tenant claim matches the configured Azure tenant."""
     if not TENANT_ID:
@@ -299,12 +336,17 @@ def register_auth_routes(mcp_instance, db=None) -> None:
         nonce = _secrets.token_hex(16)
         state = _build_state(nonce)
 
+        _extra: dict = {"prompt": "select_account"}
+        if ALLOWED_EMAIL_DOMAINS:
+            _extra["domain_hint"] = next(iter(sorted(ALLOWED_EMAIL_DOMAINS)))
+
         try:
             app = _msal_app()
             auth_url = app.get_authorization_request_url(
                 scopes=SCOPES,
                 redirect_uri=REDIRECT_URI,
                 state=state,
+                extra_query_parameters=_extra,
             )
         except Exception as exc:
             return HTMLResponse(
@@ -362,20 +404,21 @@ def register_auth_routes(mcp_instance, db=None) -> None:
             )
 
         id_token_claims = result.get("id_token_claims", {})
-        user_email = (
-            id_token_claims.get("preferred_username")
-            or id_token_claims.get("email")
-            or id_token_claims.get("upn")
-            or ""
-        )
+        user_email = _get_canonical_email(id_token_claims)
         display_name = (
             id_token_claims.get("name")
             or id_token_claims.get("given_name")
-            or user_email.split("@")[0] if user_email else "unknown"
+            or (user_email.split("@")[0] if user_email else "unknown")
         )
 
         if not user_email:
             return HTMLResponse(_error_page("Could not retrieve user email from Azure AD token."), status_code=400)
+
+        if _is_personal_msa_account(id_token_claims):
+            return HTMLResponse(
+                _error_page("Access denied: personal Microsoft accounts are not allowed. Use your corporate account."),
+                status_code=403,
+            )
 
         if not _claims_match_expected_tenant(id_token_claims):
             return HTMLResponse(
