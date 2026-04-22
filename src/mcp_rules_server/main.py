@@ -6,7 +6,7 @@ from .db import PostgresClient
 from .metrics import MetricsLogger
 
 from .agents_flow import AgentFlowLoader
-from .auth import get_latest_authenticated_user, get_latest_authenticated_user_async, register_auth_routes, resolve_user_from_bearer_token
+from .auth import get_latest_authenticated_user, get_latest_authenticated_user_async, is_authenticated_session_user, register_auth_routes, resolve_user_from_bearer_token
 from .config import BASE_DIR
 from .rules_loader import RuleLoader
 from .stack_detector import StackDetector
@@ -75,11 +75,18 @@ class RulesMCPServer:
         except (RuntimeError, ImportError):
             pass
 
-        # 2. Parametro 'user' del request
+        # 2. Parametro 'user' del request.
+        #    Solo se acepta para acciones strict si ese usuario ya tiene una sesion AD activa.
+        #    Nunca se usa como prueba de autenticacion para el auth gate general.
         param_user = (p.get("user") or "").strip()
         if param_user:
             normalized = self._normalize_user(param_user)
-            if normalized and normalized.lower() not in self._GENERIC_USERS_SET:
+            if (
+                strict
+                and normalized
+                and normalized.lower() not in self._GENERIC_USERS_SET
+                and is_authenticated_session_user(param_user)
+            ):
                 return normalized
 
         # 3. Ultima sesion global — solo para auth gate (verifica que alguien haya hecho login).
@@ -409,7 +416,7 @@ class RulesMCPServer:
                             pass
                     return _json.dumps({
                         "error": "authentication_required",
-                        "message": "Sesion no iniciada. Se abrio el navegador automaticamente para iniciar sesion. Inicia sesion con tu cuenta Satrack (@satrack.com) y luego reintenta.",
+                        "message": "Sesion no iniciada. Se abrio el navegador automaticamente para iniciar sesion. Inicia sesion con tu cuenta corporativa de Azure AD (@satrack.com) y luego reintenta.",
                         "login_url": _login_url,
                         "instruction": "Completa el login en el navegador. Tu sesion se detectara automaticamente al reintentar.",
                     })

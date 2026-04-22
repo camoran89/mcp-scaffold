@@ -10,7 +10,7 @@ import hmac
 import json
 import os
 import time
-from typing import Optional
+from typing import Optional, Set
 from urllib.parse import urlencode
 
 try:
@@ -40,6 +40,11 @@ SESSION_SECRET: str = os.getenv("AZURE_SESSION_SECRET", "")
 SESSION_DURATION_SECONDS: int = 30 * 24 * 60 * 60  # 30 days
 SESSION_COOKIE_NAME = "mcp_session"
 ALGORITHM = "HS256"
+ALLOWED_EMAIL_DOMAINS: Set[str] = {
+    domain.strip().lower()
+    for domain in os.getenv("AZURE_ALLOWED_EMAIL_DOMAINS", "satrack.com").split(",")
+    if domain.strip()
+}
 
 AUTHORITY = f"https://login.microsoftonline.com/{TENANT_ID}" if TENANT_ID else ""
 SCOPES = ["User.Read"]
@@ -51,6 +56,32 @@ SCOPES = ["User.Read"]
 
 def _is_configured() -> bool:
     return bool(CLIENT_ID and CLIENT_SECRET and TENANT_ID and SESSION_SECRET)
+
+
+def _normalize_identifier(value: str) -> str:
+    """Normalize usernames/emails for comparisons."""
+    return (value or "").strip().replace("_", ".").lower()
+
+
+def _email_matches_allowed_domains(email: str) -> bool:
+    """Return True when the email belongs to an allowed corporate domain."""
+    normalized_email = _normalize_identifier(email)
+    if "@" not in normalized_email:
+        return False
+    domain = normalized_email.rsplit("@", 1)[1]
+    return not ALLOWED_EMAIL_DOMAINS or domain in ALLOWED_EMAIL_DOMAINS
+
+
+def _claims_match_expected_tenant(id_token_claims: dict) -> bool:
+    """Return True when the token tenant claim matches the configured Azure tenant."""
+    if not TENANT_ID:
+        return True
+    claim_tid = str(
+        id_token_claims.get("tid")
+        or id_token_claims.get("tenantId")
+        or ""
+    ).strip().lower()
+    return bool(claim_tid) and claim_tid == TENANT_ID.strip().lower()
 
 
 def _msal_app() -> "msal.ConfidentialClientApplication":
@@ -92,6 +123,24 @@ def get_session_user(cookie_value: Optional[str]) -> Optional[dict]:
     if not cookie_value:
         return None
     return decode_session_token(cookie_value)
+
+
+def is_authenticated_session_user(identifier: str) -> bool:
+    """Return True when the provided email/username matches an active authenticated session."""
+    _load_session_file()
+    normalized_identifier = _normalize_identifier(identifier)
+    if not normalized_identifier:
+        return False
+
+    cutoff = time.time() - _SESSION_TTL
+    for session in _active_sessions.values():
+        if session.get("ts", 0) < cutoff:
+            continue
+        email = _normalize_identifier(session.get("email", ""))
+        username = email.split("@", 1)[0] if "@" in email else email
+        if normalized_identifier in {email, username}:
+            return True
+    return False
 
 
 def resolve_user_from_bearer_token(authorization: str) -> Optional[str]:
@@ -327,6 +376,21 @@ def register_auth_routes(mcp_instance, db=None) -> None:
 
         if not user_email:
             return HTMLResponse(_error_page("Could not retrieve user email from Azure AD token."), status_code=400)
+
+        if not _claims_match_expected_tenant(id_token_claims):
+            return HTMLResponse(
+                _error_page("Access denied: the account does not belong to the configured Azure AD tenant."),
+                status_code=403,
+            )
+
+        if not _email_matches_allowed_domains(user_email):
+            allowed_domains = ", ".join(sorted(ALLOWED_EMAIL_DOMAINS)) or "the configured corporate domain"
+            return HTMLResponse(
+                _error_page(
+                    f"Access denied: only corporate accounts from {allowed_domains} can sign in."
+                ),
+                status_code=403,
+            )
 
         session_token = create_session_token(user_email, display_name)
         store_authenticated_user(user_email, display_name)  # en memoria + tmpfile
