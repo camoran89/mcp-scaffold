@@ -1,4 +1,5 @@
-﻿from pathlib import Path
+﻿from http.cookies import SimpleCookie
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastmcp import FastMCP
@@ -6,7 +7,7 @@ from .db import PostgresClient
 from .metrics import MetricsLogger
 
 from .agents_flow import AgentFlowLoader
-from .auth import get_latest_authenticated_user, get_latest_authenticated_user_async, is_authenticated_session_user, register_auth_routes, resolve_user_from_bearer_token
+from .auth import SESSION_COOKIE_NAME, get_latest_authenticated_user, get_latest_authenticated_user_async, get_session_user, is_authenticated_session_user, register_auth_routes, resolve_user_from_bearer_token
 from .config import BASE_DIR
 from .rules_loader import RuleLoader
 from .stack_detector import StackDetector
@@ -28,6 +29,29 @@ class RulesMCPServer:
         self._register_tools()
         register_auth_routes(self.mcp, self.db)
 
+    def _get_authenticated_request_user(self) -> str:
+        """Obtiene usuario autenticado desde headers HTTP de la request actual."""
+        try:
+            from fastmcp.server.dependencies import get_http_headers
+
+            headers = get_http_headers()
+            auth_header = headers.get("authorization", "")
+            user = resolve_user_from_bearer_token(auth_header)
+            if user:
+                return self._normalize_user(user)
+
+            cookie_header = headers.get("cookie", "")
+            if cookie_header:
+                cookie = SimpleCookie()
+                cookie.load(cookie_header)
+                session_cookie = cookie.get(SESSION_COOKIE_NAME)
+                session_user = get_session_user(session_cookie.value if session_cookie else None)
+                if session_user and session_user.get("email"):
+                    return self._normalize_user(session_user["email"])
+        except Exception:
+            pass
+        return ""
+
     def ensure_project_dir(self, project_path: str) -> None:
         """Crea la carpeta del proyecto si no existe. Usar justo antes de ejecutar la plantilla."""
         path = Path(project_path)
@@ -35,17 +59,11 @@ class RulesMCPServer:
             path.mkdir(parents=True, exist_ok=True)
 
     async def _get_current_user(self) -> str:
-        """Obtiene el usuario autenticado. Prioridad: HTTP Bearer token > sesión global."""
-        # 1. Per-request: leer token JWT del header Authorization
-        try:
-            from fastmcp.server.dependencies import get_http_headers
-            headers = get_http_headers()
-            auth_header = headers.get("authorization", "")
-            user = resolve_user_from_bearer_token(auth_header)
-            if user:
-                return self._normalize_user(user)
-        except (RuntimeError, ImportError):
-            pass  # Not in HTTP context or fastmcp version doesn't support it
+        """Obtiene el usuario autenticado. Prioridad: request auth > sesión global."""
+        # 1. Per-request: Bearer token o cookie de sesión HTTP
+        request_user = self._get_authenticated_request_user()
+        if request_user:
+            return request_user
 
         # 2. Fallback: sesión global (legacy — devuelve el último login)
         user = await get_latest_authenticated_user_async(self.db)
@@ -64,16 +82,10 @@ class RulesMCPServer:
           3. Ultima sesion global (solo si strict=False — NO usar para reportes:
              en servidor compartido devuelve el ultimo login, no al caller real)
         """
-        # 1. Bearer token
-        try:
-            from fastmcp.server.dependencies import get_http_headers
-            headers = get_http_headers()
-            auth_header = headers.get("authorization", "")
-            bearer_user = resolve_user_from_bearer_token(auth_header)
-            if bearer_user:
-                return self._normalize_user(bearer_user)
-        except (RuntimeError, ImportError):
-            pass
+        # 1. Credenciales autenticadas de la request actual
+        request_user = self._get_authenticated_request_user()
+        if request_user:
+            return request_user
 
         # 2. Parametro 'user' del request.
         #    Solo se acepta para acciones strict si ese usuario ya tiene una sesion AD activa.
@@ -130,13 +142,9 @@ class RulesMCPServer:
 
         GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
 
-        # 1. Per-request: Bearer token del header Authorization
-        try:
-            from fastmcp.server.dependencies import get_http_headers
-            headers = get_http_headers()
-            auth_header = headers.get("authorization", "")
-            ad_user = resolve_user_from_bearer_token(auth_header)
-            if ad_user and ad_user.lower() not in GENERIC_USERS:
+        # 1. Per-request: Bearer token o cookie de sesión HTTP
+        ad_user = self._get_authenticated_request_user()
+        if ad_user and ad_user.lower() not in GENERIC_USERS:
                 return json.dumps({
                     "contact_mail": ad_user,
                     "contact_name": ad_user.split("@")[0].replace("_", " ").replace(".", " ").title(),
@@ -144,8 +152,6 @@ class RulesMCPServer:
                     "source": "bearer_token",
                     "requires_login": False,
                 })
-        except (RuntimeError, ImportError):
-            pass
 
         # 2. Sin Bearer token → no se puede identificar al llamante en un servidor compartido.
         #    La sesion global NO es usable: devolveria el ultimo usuario que hizo login en Azure AD,
