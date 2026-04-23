@@ -64,6 +64,9 @@ class PostgresClient:
                 await conn.execute(sql_queries.CREATE_USER_SESSIONS_TABLE)
                 await conn.execute(sql_queries.CREATE_INDEX_USER_SESSIONS_EMAIL)
                 await conn.execute(sql_queries.CREATE_INDEX_USER_SESSIONS_TOKEN)
+                await conn.execute(sql_queries.CREATE_API_KEYS_TABLE)
+                await conn.execute(sql_queries.CREATE_INDEX_API_KEYS_EMAIL)
+                await conn.execute(sql_queries.CREATE_INDEX_API_KEYS_KEY)
         except Exception as e:
             print(f"⚠️  PostgreSQL schema creation failed: {e}")
 
@@ -213,4 +216,39 @@ class PostgresClient:
             return None
         except Exception as e:
             print(f"⚠️  PostgreSQL query failed: {e}")
+            return None
+
+    async def create_or_get_api_key(self, email: str, display_name: str) -> Optional[str]:
+        """Return existing permanent API key for user, or generate and store a new one.
+
+        API keys are prefixed with 'sk-' and are valid indefinitely until revoked.
+        """
+        if not self._enabled or not self.pool:
+            return None
+        import secrets
+        try:
+            async with self.pool.acquire() as conn:
+                row = await conn.fetchrow(sql_queries.GET_API_KEY_BY_EMAIL, email)
+                if row:
+                    return str(row["api_key"])
+                api_key = "sk-" + secrets.token_hex(32)
+                row = await conn.fetchrow(sql_queries.UPSERT_API_KEY, email, display_name, api_key)
+                return str(row["api_key"]) if row else api_key
+        except Exception as e:
+            print(f"⚠️  PostgreSQL create_or_get_api_key failed: {e}")
+            return None
+
+    async def resolve_api_key(self, token: str) -> Optional[str]:
+        """Resolve a permanent API key to the owner's email. Updates last_used_at.
+
+        Returns None if the key is unknown or has been revoked.
+        """
+        if not self._enabled or not self.pool:
+            return None
+        try:
+            async with self.pool.acquire() as conn:
+                row = await conn.fetchrow(sql_queries.RESOLVE_API_KEY, token)
+                return str(row["email"]) if row else None
+        except Exception as e:
+            print(f"⚠️  PostgreSQL resolve_api_key failed: {e}")
             return None

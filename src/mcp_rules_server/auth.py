@@ -431,14 +431,20 @@ def register_auth_routes(mcp_instance, db=None) -> None:
         session_token = create_session_token(user_email, display_name)
         store_authenticated_user(user_email, display_name)  # en memoria + tmpfile
         # Persistir en PostgreSQL para sobrevivir reinicios del pod
+        api_key: Optional[str] = None
         if _db is not None:
             try:
                 await _db.store_session(user_email, display_name)
                 await _db.create_user_session(user_email, display_name, session_token)
+                # Generate (or retrieve existing) permanent API key for this user
+                api_key = await _db.create_or_get_api_key(user_email, display_name)
             except Exception as _e:
                 print(f"⚠️  No se pudo persistir sesión en PG: {_e}")
 
-        response = HTMLResponse(_success_page(display_name, user_email, session_token))
+        # Show API key on success page (permanent, never expires).
+        # Fall back to JWT session token when DB is unavailable.
+        bearer_for_mcp = api_key if api_key else session_token
+        response = HTMLResponse(_success_page(display_name, user_email, bearer_for_mcp, is_api_key=bool(api_key)))
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
             value=session_token,
@@ -545,33 +551,49 @@ def _base_html(title: str, body: str) -> str:
 </html>"""
 
 
-def _success_page(name: str, email: str, token: str = "") -> str:
+def _success_page(name: str, email: str, token: str = "", is_api_key: bool = False) -> str:
     token_section = ""
     if token:
+        if is_api_key:
+            expiry_note = "🔑 Esta clave es <strong>permanente</strong> — no expira. Solo debes configurarla una vez."
+            label = "API Key permanente"
+            script_note = """<p style="font-size:.85rem;color:#555;margin:.75rem 0 .25rem">
+              O ejecuta este script en PowerShell para actualizar <code>mcp.json</code> automáticamente
+              y recargar VS Code sin pasos manuales:
+            </p>
+            <div style="background:#1e1e1e;color:#d4d4d4;border-radius:6px;padding:12px;text-align:left;font-family:monospace;font-size:.76rem;overflow-x:auto">
+              <pre style="margin:0;white-space:pre-wrap">$token = "Bearer """ + token + """"
+$path  = "$env:APPDATA\\Code\\User\\mcp.json"
+$cfg   = Get-Content $path -Raw | ConvertFrom-Json
+foreach ($s in $cfg.servers.PSObject.Properties) {
+    if ($s.Value.headers) { $s.Value.headers.Authorization = $token }
+}
+$cfg | ConvertTo-Json -Depth 10 | Set-Content $path -Encoding UTF8
+Write-Host "✓ mcp.json actualizado — recarga VS Code"</pre>
+            </div>"""
+        else:
+            expiry_note = "⏳ Token válido por <strong>30 días</strong>."
+            label = "Bearer token (sesión)"
+            script_note = ""
         token_section = f"""
         <hr style="margin:1.5rem 0;border:none;border-top:1px solid #e0e0e0">
-        <h2 style="font-size:1.1rem;margin-bottom:.5rem">Configuración VS Code (OBLIGATORIO)</h2>
+        <h2 style="font-size:1.1rem;margin-bottom:.5rem">Configuración VS Code</h2>
+        <p style="font-size:.85rem;color:#555;margin-bottom:.25rem">{expiry_note}</p>
         <p style="font-size:.85rem;color:#555;margin-bottom:.75rem">
-          Agrega este header a tu configuración MCP en VS Code para que tus reportes
-          queden <strong>a tu nombre</strong>:
+          Agrega este valor en <code>mcp.json</code> → <code>headers.Authorization</code>:
         </p>
         <div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:12px;text-align:left;font-family:monospace;font-size:.78rem;overflow-x:auto;word-break:break-all">
-          <pre style="margin:0;white-space:pre-wrap">"headers": {{
-  "Authorization": "Bearer {token}"
-}}</pre>
+          <pre style="margin:0;white-space:pre-wrap">"Authorization": "Bearer {token}"</pre>
         </div>
-        <p style="font-size:.78rem;color:#888;margin-top:.5rem">
-          Token válido por 30 días. Sin este header todos los reportes se asignan al último login global.
-        </p>
         <button onclick="navigator.clipboard.writeText('Bearer {token}')" class="btn" style="margin-top:.75rem;font-size:.85rem;padding:8px 16px;cursor:pointer;border:none">
-          📋 Copiar Token
+          📋 Copiar {label}
         </button>
+        {script_note}
         """
     body = f"""
     <div class="icon">✅</div>
     <h1>Bienvenido, {name}</h1>
-    <p>Sesión iniciada correctamente con <strong>{email}</strong>.<br>
-    Tu sesión durará <strong>30 días</strong>.</p>
+    <p>Sesión iniciada correctamente con <strong>{email}</strong>.</p>
     {token_section}
     <p style="font-size:.85rem;color:#888;margin-top:1rem">Puedes cerrar esta ventana y volver a VS Code.</p>
     <a class="btn" href="/auth/me">Ver mi sesión</a>
