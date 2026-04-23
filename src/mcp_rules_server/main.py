@@ -29,17 +29,28 @@ class RulesMCPServer:
         self._register_tools()
         register_auth_routes(self.mcp, self.db)
 
-    def _get_authenticated_request_user(self) -> str:
+    async def _get_authenticated_request_user(self) -> str:
         """Obtiene usuario autenticado desde headers HTTP de la request actual."""
         try:
             from fastmcp.server.dependencies import get_http_headers
 
             headers = get_http_headers()
             auth_header = headers.get("authorization", "")
+
+            # 1. Try JWT session token (short-lived, 30 days)
             user = resolve_user_from_bearer_token(auth_header)
             if user:
                 return self._normalize_user(user)
 
+            # 2. Try permanent API key via DB (sk-... prefix, never expires)
+            if auth_header.startswith("Bearer ") and self.db:
+                token = auth_header[7:].strip()
+                if token.startswith("sk-"):
+                    api_user = await self.db.resolve_api_key(token)
+                    if api_user:
+                        return self._normalize_user(api_user)
+
+            # 3. Try session cookie
             cookie_header = headers.get("cookie", "")
             if cookie_header:
                 cookie = SimpleCookie()
@@ -61,7 +72,7 @@ class RulesMCPServer:
     async def _get_current_user(self) -> str:
         """Obtiene el usuario autenticado. Prioridad: request auth > sesión global."""
         # 1. Per-request: Bearer token o cookie de sesión HTTP
-        request_user = self._get_authenticated_request_user()
+        request_user = await self._get_authenticated_request_user()
         if request_user:
             return request_user
 
@@ -83,7 +94,7 @@ class RulesMCPServer:
              en servidor compartido devuelve el ultimo login, no al caller real)
         """
         # 1. Credenciales autenticadas de la request actual
-        request_user = self._get_authenticated_request_user()
+        request_user = await self._get_authenticated_request_user()
         if request_user:
             return request_user
 
@@ -137,13 +148,13 @@ class RulesMCPServer:
         import json
         return json.dumps(self.loader.list_stacks())
 
-    def _get_user_info(self) -> str:
+    async def _get_user_info(self) -> str:
         import json
 
         GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
 
         # 1. Per-request: Bearer token o cookie de sesión HTTP
-        ad_user = self._get_authenticated_request_user()
+        ad_user = await self._get_authenticated_request_user()
         if ad_user and ad_user.lower() not in GENERIC_USERS:
                 return json.dumps({
                     "contact_mail": ad_user,
@@ -439,7 +450,7 @@ class RulesMCPServer:
                 return self._list_stacks()
 
             elif action == "get_user_info":
-                return self._get_user_info()
+                return await self._get_user_info()
 
             elif action == "validate_templates":
                 return self._validate_templates()
