@@ -159,8 +159,9 @@ class RulesMCPServer:
             "requires_identify": True,
             "login_url": "https://mcp-dev-rules.satrack.com/auth/login",
             "hint": (
-                "Configura tu Bearer token en VSCode MCP settings (obtenido en /auth/login) "
-                "o pasa el parametro 'user' con tu email (git config user.email)."
+                "Para autenticarte, inicia sesion en Azure AD: "
+                "https://mcp-dev-rules.satrack.com/auth/login\n"
+                "Luego agrega el Bearer token en tu configuracion MCP de VS Code (ver instrucciones en la pagina de login)."
             ),
         })
 
@@ -441,8 +442,7 @@ class RulesMCPServer:
                 # Resolver identidad: Bearer token > param 'user' (del IDE) > FALLO (strict)
                 create_user = await self._resolve_user_for_request(p, strict=True)
                 if not create_user or create_user.lower() in self._GENERIC_USERS_SET:
-                    return _json.dumps({"error": "user_required", "message": "No se pudo identificar al usuario. Pasa el parametro 'user' con tu email o username del IDE (ej: git config user.email).", "hint": "Agrega 'user': 'tu.nombre@satrack.com' en los params"})
-                res = await self._create_project(
+                    return _json.dumps({"error": "user_required", "message": "No se pudo identificar al usuario. Configura tu Bearer token de Azure AD en VS Code MCP settings.", "hint": "Inicia sesion en https://mcp-dev-rules.satrack.com/auth/login para obtener tu Bearer token"})
                     analysis_type=p.get("analysis_type", "api_created"),
                     files_analyzed=p.get("files_analyzed", []),
                     findings=p.get("findings", {}),
@@ -459,7 +459,7 @@ class RulesMCPServer:
                 rep_user = await self._resolve_user_for_request(p, strict=True)
                 rep_project = p.get("project", "")
                 if not rep_user or rep_user.lower() in self._GENERIC_USERS_SET:
-                    return _json.dumps({"error": "user_required", "message": "No se pudo identificar al usuario. Pasa el parametro 'user' con tu email o username del IDE (ej: git config user.email).", "hint": "Agrega 'user': 'tu.nombre@satrack.com' en los params"})
+                    return _json.dumps({"error": "user_required", "message": "No se pudo identificar al usuario. Configura tu Bearer token de Azure AD en VS Code MCP settings.", "hint": "Inicia sesion en https://mcp-dev-rules.satrack.com/auth/login para obtener tu Bearer token"})
                 if not rep_project:
                     return _json.dumps({"error": "Se requiere param 'project'"})
                 res = await self._report_validation(
