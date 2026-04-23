@@ -14,6 +14,41 @@ CREATE TABLE IF NOT EXISTS mcp_sessions (
 );
 """
 
+CREATE_USER_SESSIONS_TABLE = """
+CREATE TABLE IF NOT EXISTS mcp_user_sessions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    email VARCHAR(255) NOT NULL,
+    display_name VARCHAR(255) NOT NULL,
+    token TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    logout SMALLINT NOT NULL DEFAULT 0
+);
+"""
+
+CREATE_INDEX_USER_SESSIONS_EMAIL = """
+CREATE INDEX IF NOT EXISTS idx_user_sessions_email ON mcp_user_sessions(email);
+"""
+
+CREATE_INDEX_USER_SESSIONS_TOKEN = """
+CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON mcp_user_sessions(token);
+"""
+
+INSERT_USER_SESSION = """
+INSERT INTO mcp_user_sessions (email, display_name, token, logout)
+VALUES ($1, $2, $3, 0)
+RETURNING id
+"""
+
+LOGOUT_USER_SESSION_BY_TOKEN = """
+UPDATE mcp_user_sessions SET logout = 1
+WHERE token = $1 AND logout = 0
+"""
+
+EXPIRE_OLD_USER_SESSIONS = """
+UPDATE mcp_user_sessions SET logout = 1
+WHERE logout = 0 AND created_at < NOW() - INTERVAL '30 days'
+"""
+
 UPSERT_SESSION = """
 INSERT INTO mcp_sessions (email, display_name, updated_at)
 VALUES ($1, $2, NOW())

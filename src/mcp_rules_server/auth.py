@@ -441,6 +441,7 @@ def register_auth_routes(mcp_instance, db=None) -> None:
         if _db is not None:
             try:
                 await _db.store_session(user_email, display_name)
+                await _db.create_user_session(user_email, display_name, session_token)
             except Exception as _e:
                 print(f"⚠️  No se pudo persistir sesión en PG: {_e}")
 
@@ -475,15 +476,120 @@ def register_auth_routes(mcp_instance, db=None) -> None:
         })
 
     # ------------------------------------------------------------------
-    # POST /auth/logout  →  clears session cookie
+    # POST /auth/logout  →  clears session cookie and marks logout=1 in DB
     # ------------------------------------------------------------------
     @mcp_instance.custom_route("/auth/logout", methods=["GET", "POST"])
     async def auth_logout(request: Request) -> Response:
+        token = request.cookies.get(SESSION_COOKIE_NAME)
+        if not token:
+            auth_header = request.headers.get("authorization", "")
+            if auth_header.startswith("Bearer "):
+                token = auth_header[7:].strip()
+        if token and _db is not None:
+            try:
+                await _db.logout_user_session(token)
+            except Exception as _e:
+                print(f"⚠️  logout_user_session failed: {_e}")
         response = HTMLResponse(_logout_page())
         response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
         return response
 
-    print("✓ Auth routes registered: /auth/login, /auth/callback, /auth/me, /auth/logout")
+    # ------------------------------------------------------------------
+    # POST /auth/login  →  email+password ROPC login via Azure AD
+    # ------------------------------------------------------------------
+    @mcp_instance.custom_route("/auth/login", methods=["POST"])
+    async def auth_login_post(request: Request) -> Response:
+        if not _is_configured():
+            return JSONResponse(
+                {"error": "Azure AD authentication is not configured on this server."},
+                status_code=503,
+            )
+        try:
+            body = await request.json()
+        except Exception:
+            return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
+
+        email = (body.get("email") or "").strip()
+        password = (body.get("password") or "").strip()
+
+        if not email or not password:
+            return JSONResponse({"error": "email and password are required"}, status_code=400)
+
+        if not _email_matches_allowed_domains(email):
+            allowed = ", ".join(sorted(ALLOWED_EMAIL_DOMAINS)) or "@satrack.com"
+            return JSONResponse(
+                {"error": f"Only corporate accounts ({allowed}) are allowed"},
+                status_code=403,
+            )
+
+        if not MSAL_AVAILABLE:
+            return JSONResponse(
+                {"error": "msal not installed. Add 'msal' to requirements.txt"},
+                status_code=503,
+            )
+
+        try:
+            app = _msal_app()
+            result = app.acquire_token_by_username_password(
+                username=email,
+                password=password,
+                scopes=SCOPES,
+            )
+        except Exception as exc:
+            return JSONResponse({"error": f"Authentication error: {exc}"}, status_code=500)
+
+        if "error" in result:
+            return JSONResponse(
+                {
+                    "error": "invalid_credentials",
+                    "detail": result.get("error_description", result["error"]),
+                },
+                status_code=401,
+            )
+
+        id_token_claims = result.get("id_token_claims", {})
+        user_email = _get_canonical_email(id_token_claims) or email
+        display_name = (
+            id_token_claims.get("name")
+            or id_token_claims.get("given_name")
+            or user_email.split("@")[0]
+        )
+
+        if _is_personal_msa_account(id_token_claims):
+            return JSONResponse(
+                {"error": "Access denied: personal Microsoft accounts are not allowed."},
+                status_code=403,
+            )
+
+        session_token = create_session_token(user_email, display_name)
+        store_authenticated_user(user_email, display_name)
+        if _db is not None:
+            try:
+                await _db.store_session(user_email, display_name)
+                await _db.create_user_session(user_email, display_name, session_token)
+            except Exception as _e:
+                print(f"⚠️  No se pudo persistir sesión en PG: {_e}")
+
+        response = JSONResponse({
+            "ok": True,
+            "email": user_email,
+            "display_name": display_name,
+            "token": session_token,
+            "token_type": "Bearer",
+            "expires_in": SESSION_DURATION_SECONDS,
+        })
+        response.set_cookie(
+            key=SESSION_COOKIE_NAME,
+            value=session_token,
+            max_age=SESSION_DURATION_SECONDS,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+            path="/",
+        )
+        return response
+
+    print("✓ Auth routes registered: /auth/login (GET+POST), /auth/callback, /auth/me, /auth/logout")
 
 
 # ---------------------------------------------------------------------------

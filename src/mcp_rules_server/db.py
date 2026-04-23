@@ -61,6 +61,9 @@ class PostgresClient:
                 await conn.execute(sql_queries.CREATE_INDEX_MCP_NAME)
                 await conn.execute(sql_queries.CREATE_INDEX_REPORT_STACK)
                 await conn.execute(sql_queries.CREATE_SESSIONS_TABLE)
+                await conn.execute(sql_queries.CREATE_USER_SESSIONS_TABLE)
+                await conn.execute(sql_queries.CREATE_INDEX_USER_SESSIONS_EMAIL)
+                await conn.execute(sql_queries.CREATE_INDEX_USER_SESSIONS_TOKEN)
         except Exception as e:
             print(f"⚠️  PostgreSQL schema creation failed: {e}")
 
@@ -73,6 +76,29 @@ class PostgresClient:
                 await conn.execute(sql_queries.UPSERT_SESSION, email, display_name)
         except Exception as e:
             print(f"⚠️  PostgreSQL store_session failed: {e}")
+
+    async def create_user_session(self, email: str, display_name: str, token: str) -> Optional[str]:
+        """Insert a new login session with token into mcp_user_sessions (logout=0)."""
+        if not self._enabled or not self.pool:
+            return None
+        try:
+            async with self.pool.acquire() as conn:
+                await conn.execute(sql_queries.EXPIRE_OLD_USER_SESSIONS)
+                row = await conn.fetchrow(sql_queries.INSERT_USER_SESSION, email, display_name, token)
+                return str(row["id"]) if row else None
+        except Exception as e:
+            print(f"⚠️  PostgreSQL create_user_session failed: {e}")
+            return None
+
+    async def logout_user_session(self, token: str) -> None:
+        """Mark a session as logout=1 by token."""
+        if not self._enabled or not self.pool:
+            return
+        try:
+            async with self.pool.acquire() as conn:
+                await conn.execute(sql_queries.LOGOUT_USER_SESSION_BY_TOKEN, token)
+        except Exception as e:
+            print(f"⚠️  PostgreSQL logout_user_session failed: {e}")
 
     async def get_latest_session(self) -> Optional[str]:
         """Return email of most recently authenticated user (within 30 days)."""
