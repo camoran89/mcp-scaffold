@@ -393,8 +393,8 @@ class RulesMCPServer:
 
             _base = str(BASE_DIR)
 
-            # --- Auth gate: require AD session ---
-            _PUBLIC_ACTIONS: set = set()  # Todas las acciones requieren Azure AD
+            # --- Auth gate: only get_user_info can run before login ---
+            _PUBLIC_ACTIONS: set = {"get_user_info"}
             if action not in _PUBLIC_ACTIONS:
                 _current_user = await self._resolve_user_for_request(p)
                 if not _current_user or _current_user.lower() in self._GENERIC_USERS_SET:

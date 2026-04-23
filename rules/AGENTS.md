@@ -139,6 +139,7 @@ Estos flags DEBEN generarse automáticamente:
 
 **⚠️ IMPORTANTE:** 
 - **SIEMPRE** llamar `get_user_info()` al inicio para obtener contact-name y contact-mail
+- `get_user_info` es la única acción permitida antes del login. Cualquier otra ejecución debe bloquearse hasta que exista sesión activa.
 - **NUNCA** pedir estos datos al usuario
 - La herramienta detecta automáticamente desde Git config o el sistema
 
