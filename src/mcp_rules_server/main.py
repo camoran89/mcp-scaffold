@@ -443,6 +443,7 @@ class RulesMCPServer:
                 create_user = await self._resolve_user_for_request(p, strict=True)
                 if not create_user or create_user.lower() in self._GENERIC_USERS_SET:
                     return _json.dumps({"error": "user_required", "message": "No se pudo identificar al usuario. Configura tu Bearer token de Azure AD en VS Code MCP settings.", "hint": "Inicia sesion en https://mcp-dev-rules.satrack.com/auth/login para obtener tu Bearer token"})
+                res = await self._create_project(
                     analysis_type=p.get("analysis_type", "api_created"),
                     files_analyzed=p.get("files_analyzed", []),
                     findings=p.get("findings", {}),
