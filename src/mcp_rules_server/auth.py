@@ -131,6 +131,17 @@ def _msal_app() -> "msal.ConfidentialClientApplication":
     )
 
 
+def _build_authorization_url() -> str:
+    """Build the interactive Azure AD authorization URL used by the login page."""
+    nonce = os.urandom(24).hex()
+    return _msal_app().get_authorization_request_url(
+        scopes=SCOPES,
+        state=_build_state(nonce),
+        redirect_uri=REDIRECT_URI,
+        prompt="select_account",
+    )
+
+
 def create_session_token(user_email: str, display_name: str) -> str:
     """Create a signed JWT token for the session."""
     if not JOSE_AVAILABLE:
@@ -332,7 +343,10 @@ def register_auth_routes(mcp_instance, db=None) -> None:
                 {"error": "Azure AD authentication is not configured on this server."},
                 status_code=503,
             )
-        return HTMLResponse(_login_page())
+        try:
+            return HTMLResponse(_login_page(auth_url=_build_authorization_url()))
+        except Exception as exc:
+            return HTMLResponse(_error_page(f"No se pudo iniciar el flujo de Azure AD: {exc}"), status_code=500)
 
     # ------------------------------------------------------------------
     # GET /auth/callback  →  handles code exchange, sets session cookie
@@ -474,7 +488,7 @@ def register_auth_routes(mcp_instance, db=None) -> None:
         return response
 
     # ------------------------------------------------------------------
-    # POST /auth/login  →  email+password ROPC login via Azure AD
+    # POST /auth/login  →  legacy endpoint kept for backward compatibility
     # ------------------------------------------------------------------
     @mcp_instance.custom_route("/auth/login", methods=["POST"])
     async def auth_login_post(request: Request) -> Response:
@@ -483,122 +497,12 @@ def register_auth_routes(mcp_instance, db=None) -> None:
                 {"error": "Azure AD authentication is not configured on this server."},
                 status_code=503,
             )
-        content_type = (request.headers.get("content-type") or "").lower()
-        expects_html = "application/json" not in content_type
         try:
-            if "application/json" in content_type:
-                body = await request.json()
-            else:
-                from urllib.parse import parse_qs
-
-                raw_body = (await request.body()).decode("utf-8")
-                parsed_body = parse_qs(raw_body, keep_blank_values=True)
-                body = {key: values[0] if values else "" for key, values in parsed_body.items()}
-        except Exception:
-            if expects_html:
-                return HTMLResponse(_login_page("Datos de acceso invalidos."), status_code=400)
-            return JSONResponse({"error": "Invalid request body"}, status_code=400)
-
-        email = (body.get("email") or "").strip()
-        password = (body.get("password") or "").strip()
-
-        if not email or not password:
-            if expects_html:
-                return HTMLResponse(_login_page("Debes ingresar correo y contrasena."), status_code=400)
-            return JSONResponse({"error": "email and password are required"}, status_code=400)
-
-        if not _email_matches_allowed_domains(email):
-            allowed = ", ".join(sorted(ALLOWED_EMAIL_DOMAINS)) or "@satrack.com"
-            if expects_html:
-                return HTMLResponse(_login_page(f"Solo se permiten cuentas corporativas ({allowed})."), status_code=403)
-            return JSONResponse(
-                {"error": f"Only corporate accounts ({allowed}) are allowed"},
-                status_code=403,
-            )
-
-        if not MSAL_AVAILABLE:
-            if expects_html:
-                return HTMLResponse(_login_page("El servidor no tiene MSAL instalado."), status_code=503)
-            return JSONResponse(
-                {"error": "msal not installed. Add 'msal' to requirements.txt"},
-                status_code=503,
-            )
-
-        try:
-            app = _msal_app()
-            result = app.acquire_token_by_username_password(
-                username=email,
-                password=password,
-                scopes=SCOPES,
-            )
+            auth_url = _build_authorization_url()
         except Exception as exc:
-            if expects_html:
-                return HTMLResponse(_login_page(f"Error autenticando contra Azure AD: {exc}"), status_code=500)
-            return JSONResponse({"error": f"Authentication error: {exc}"}, status_code=500)
+            return HTMLResponse(_error_page(f"No se pudo iniciar el flujo de Azure AD: {exc}"), status_code=500)
 
-        if "error" in result:
-            if expects_html:
-                return HTMLResponse(
-                    _login_page(result.get("error_description", result["error"])),
-                    status_code=401,
-                )
-            return JSONResponse(
-                {
-                    "error": "invalid_credentials",
-                    "detail": result.get("error_description", result["error"]),
-                },
-                status_code=401,
-            )
-
-        id_token_claims = result.get("id_token_claims", {})
-        user_email = _get_canonical_email(id_token_claims) or email
-        display_name = (
-            id_token_claims.get("name")
-            or id_token_claims.get("given_name")
-            or user_email.split("@")[0]
-        )
-
-        if _is_personal_msa_account(id_token_claims):
-            if expects_html:
-                return HTMLResponse(
-                    _login_page("Acceso denegado: no se permiten cuentas personales de Microsoft."),
-                    status_code=403,
-                )
-            return JSONResponse(
-                {"error": "Access denied: personal Microsoft accounts are not allowed."},
-                status_code=403,
-            )
-
-        session_token = create_session_token(user_email, display_name)
-        store_authenticated_user(user_email, display_name)
-        if _db is not None:
-            try:
-                await _db.store_session(user_email, display_name)
-                await _db.create_user_session(user_email, display_name, session_token)
-            except Exception as _e:
-                print(f"⚠️  No se pudo persistir sesión en PG: {_e}")
-
-        if expects_html:
-            response = HTMLResponse(_success_page(display_name, user_email, session_token))
-        else:
-            response = JSONResponse({
-                "ok": True,
-                "email": user_email,
-                "display_name": display_name,
-                "token": session_token,
-                "token_type": "Bearer",
-                "expires_in": SESSION_DURATION_SECONDS,
-            })
-        response.set_cookie(
-            key=SESSION_COOKIE_NAME,
-            value=session_token,
-            max_age=SESSION_DURATION_SECONDS,
-            httponly=True,
-            secure=True,
-            samesite="lax",
-            path="/",
-        )
-        return response
+        return RedirectResponse(url=auth_url, status_code=303)
 
     print("✓ Auth routes registered: /auth/login (GET+POST), /auth/callback, /auth/me, /auth/logout")
 
@@ -627,12 +531,13 @@ def _base_html(title: str, body: str) -> str:
     }}
     h1 {{ font-size: 1.5rem; margin-bottom: .5rem; }}
     p {{ color: #555; margin: .75rem 0 1.5rem; }}
-    a.btn {{
+        .btn {{
       display: inline-block; padding: 10px 24px; border-radius: 6px;
       background: #0078d4; color: #fff; text-decoration: none;
       font-weight: 600; font-size: .95rem;
+            border: none; cursor: pointer;
     }}
-    a.btn:hover {{ background: #005a9e; }}
+        .btn:hover {{ background: #005a9e; }}
     .icon {{ font-size: 3rem; margin-bottom: 1rem; }}
   </style>
 </head>
@@ -674,24 +579,16 @@ def _success_page(name: str, email: str, token: str = "") -> str:
     return _base_html("Inicio de sesión exitoso", body)
 
 
-def _login_page(error_message: str = "") -> str:
+def _login_page(error_message: str = "", auth_url: str = "") -> str:
         allowed_domains = ", ".join(sorted(ALLOWED_EMAIL_DOMAINS)) or "@satrack.com"
         error_html = f'<p style="color:#c62828;font-size:.9rem;margin:.5rem 0 1rem">{error_message}</p>' if error_message else ""
         body = f"""
         <div class="icon">🔐</div>
         <h1>Iniciar sesión</h1>
-        <p>Ingresa manualmente tu correo corporativo y tu contraseña de Azure AD.</p>
+        <p>Continúa con el inicio de sesión corporativo de Azure AD. Este flujo soporta MFA y políticas de acceso condicional.</p>
         {error_html}
-        <form method="post" action="/auth/login" style="text-align:left;display:flex;flex-direction:column;gap:.75rem">
-            <label for="email" style="font-weight:600;color:#333">Correo corporativo</label>
-            <input id="email" name="email" type="email" required autocomplete="username"
-                placeholder="tu@empresa.com"
-                style="padding:10px 12px;border:1px solid #d0d7de;border-radius:6px;font-size:.95rem">
-            <label for="password" style="font-weight:600;color:#333">Contraseña</label>
-            <input id="password" name="password" type="password" required autocomplete="current-password"
-                style="padding:10px 12px;border:1px solid #d0d7de;border-radius:6px;font-size:.95rem">
-            <button class="btn" type="submit" style="border:none;cursor:pointer">Iniciar sesión</button>
-        </form>
+        <a class="btn" href="{auth_url}">Continuar con Azure AD</a>
+        <p style="font-size:.85rem;color:#666;margin-top:1rem">Si tu organización exige MFA, completa el reto en la ventana de Microsoft y luego vuelve a VS Code.</p>
         <p style="font-size:.8rem;color:#666;margin-top:1rem">Solo se permiten cuentas corporativas: <strong>{allowed_domains}</strong>.</p>
         """
         return _base_html("Iniciar sesión", body)
