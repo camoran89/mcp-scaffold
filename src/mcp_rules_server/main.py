@@ -97,12 +97,6 @@ class RulesMCPServer:
         if request_user:
             return request_user
 
-        # Fallback: verificar directamente en DB sin persistir en memoria/archivo
-        if self.db:
-            db_user = await self.db.get_latest_session()
-            if db_user:
-                return self._normalize_user(db_user)
-
         return "unknown"
 
     @staticmethod
