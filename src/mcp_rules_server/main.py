@@ -7,7 +7,7 @@ from .db import PostgresClient
 from .metrics import MetricsLogger
 
 from .agents_flow import AgentFlowLoader
-from .auth import SESSION_COOKIE_NAME, get_latest_authenticated_user, get_latest_authenticated_user_async, get_session_user, is_authenticated_session_user, register_auth_routes, resolve_user_from_bearer_token, store_authenticated_user
+from .auth import SESSION_COOKIE_NAME, get_latest_authenticated_user, register_auth_routes, resolve_user_from_bearer_token, store_authenticated_user
 from .config import BASE_DIR
 from .rules_loader import RuleLoader
 from .stack_detector import StackDetector
@@ -39,33 +39,26 @@ class RulesMCPServer:
 
             if auth_header.startswith("Bearer ") and self.db:
                 token = auth_header[7:].strip()
-                latest_session = await self.db.resolve_latest_user_session_token(token)
-                if latest_session:
-                    store_authenticated_user(latest_session["email"], latest_session["display_name"])
-                    return self._normalize_user(latest_session["email"])
-
-            # 1. Try JWT session token (short-lived, 30 days)
-            user = resolve_user_from_bearer_token(auth_header)
-            if user:
-                return self._normalize_user(user)
-
-            # 2. Try permanent API key via DB (sk-... prefix, never expires)
-            if auth_header.startswith("Bearer ") and self.db:
-                token = auth_header[7:].strip()
                 if token.startswith("sk-"):
                     api_user = await self.db.resolve_api_key(token)
                     if api_user:
                         return self._normalize_user(api_user)
+                else:
+                    latest_session = await self.db.resolve_latest_user_session_token(token)
+                    if latest_session:
+                        store_authenticated_user(latest_session["email"], latest_session["display_name"])
+                        return self._normalize_user(latest_session["email"])
 
-            # 3. Try session cookie
             cookie_header = headers.get("cookie", "")
-            if cookie_header:
+            if cookie_header and self.db:
                 cookie = SimpleCookie()
                 cookie.load(cookie_header)
                 session_cookie = cookie.get(SESSION_COOKIE_NAME)
-                session_user = get_session_user(session_cookie.value if session_cookie else None)
-                if session_user and session_user.get("email"):
-                    return self._normalize_user(session_user["email"])
+                token = session_cookie.value if session_cookie else ""
+                latest_session = await self.db.resolve_latest_user_session_token(token)
+                if latest_session:
+                    store_authenticated_user(latest_session["email"], latest_session["display_name"])
+                    return self._normalize_user(latest_session["email"])
         except Exception:
             pass
         return ""
@@ -77,17 +70,11 @@ class RulesMCPServer:
             path.mkdir(parents=True, exist_ok=True)
 
     async def _get_current_user(self) -> str:
-        """Obtiene el usuario autenticado. Prioridad: request auth > sesión global."""
-        # 1. Per-request: Bearer token o cookie de sesión HTTP
+        """Obtiene el usuario autenticado de la request actual validada en PostgreSQL."""
         request_user = await self._get_authenticated_request_user()
         if request_user:
             return request_user
-
-        # 2. Fallback: sesión global (legacy — devuelve el último login)
-        user = await get_latest_authenticated_user_async(self.db)
-        if not user:
-            return "unknown"
-        return self._normalize_user(user)
+        return "unknown"
 
     _GENERIC_USERS_SET = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
 
@@ -95,37 +82,15 @@ class RulesMCPServer:
         """Resuelve el usuario real de la solicitud.
 
         Prioridad:
-          1. Bearer token (criptograficamente verificado — identidad por solicitud)
-          2. Parametro 'user' del request (provisto explicitamente por el agente/IDE)
-          3. Ultima sesion global (solo si strict=False — NO usar para reportes:
-             en servidor compartido devuelve el ultimo login, no al caller real)
+          1. Bearer token o cookie de sesion validados en PostgreSQL
+          2. API key permanente resuelta en PostgreSQL
         """
-        # 1. Credenciales autenticadas de la request actual
+        _ = p
+        _ = strict
+
         request_user = await self._get_authenticated_request_user()
         if request_user:
             return request_user
-
-        # 2. Parametro 'user' del request.
-        #    Solo se acepta para acciones strict si ese usuario ya tiene una sesion AD activa.
-        #    Nunca se usa como prueba de autenticacion para el auth gate general.
-        param_user = (p.get("user") or "").strip()
-        if param_user:
-            normalized = self._normalize_user(param_user)
-            if (
-                strict
-                and normalized
-                and normalized.lower() not in self._GENERIC_USERS_SET
-                and is_authenticated_session_user(param_user)
-            ):
-                return normalized
-
-        # 3. Ultima sesion global — solo para auth gate (verifica que alguien haya hecho login).
-        #    NO usar con strict=True: devuelve el ultimo usuario que hizo login en Azure AD,
-        #    causando que todos los reportes sin Bearer queden registrados a ese usuario.
-        if not strict:
-            fallback = await get_latest_authenticated_user_async(self.db)
-            if fallback:
-                return self._normalize_user(fallback)
 
         return "unknown"
 
