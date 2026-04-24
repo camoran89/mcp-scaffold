@@ -21,8 +21,14 @@ CREATE TABLE IF NOT EXISTS mcp_user_sessions (
     display_name VARCHAR(255) NOT NULL,
     token TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    logout SMALLINT NOT NULL DEFAULT 0
+    logout SMALLINT NOT NULL DEFAULT 0,
+    validated BOOLEAN NOT NULL DEFAULT FALSE
 );
+"""
+
+ALTER_USER_SESSIONS_ADD_VALIDATED = """
+ALTER TABLE mcp_user_sessions
+ADD COLUMN IF NOT EXISTS validated BOOLEAN NOT NULL DEFAULT FALSE
 """
 
 CREATE_INDEX_USER_SESSIONS_EMAIL = """
@@ -34,8 +40,8 @@ CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON mcp_user_sessions(token);
 """
 
 INSERT_USER_SESSION = """
-INSERT INTO mcp_user_sessions (email, display_name, token, logout)
-VALUES ($1, $2, $3, 0)
+INSERT INTO mcp_user_sessions (email, display_name, token, logout, validated)
+VALUES ($1, $2, $3, 0, FALSE)
 RETURNING id
 """
 
@@ -47,6 +53,52 @@ WHERE token = $1 AND logout = 0
 EXPIRE_OLD_USER_SESSIONS = """
 UPDATE mcp_user_sessions SET logout = 1
 WHERE logout = 0 AND created_at < NOW() - INTERVAL '30 days'
+"""
+
+RESOLVE_LATEST_USER_SESSION_TOKEN = """
+SELECT email, display_name
+FROM mcp_user_sessions
+WHERE token = $1
+    AND logout = 0
+    AND validated = TRUE
+    AND created_at >= NOW() - INTERVAL '30 days'
+    AND id = (
+            SELECT id
+            FROM mcp_user_sessions
+            WHERE logout = 0
+                AND validated = TRUE
+                AND created_at >= NOW() - INTERVAL '30 days'
+            ORDER BY created_at DESC
+            LIMIT 1
+    )
+LIMIT 1
+"""
+
+VALIDATE_LATEST_USER_SESSION_TOKEN = """
+UPDATE mcp_user_sessions
+SET validated = TRUE
+WHERE token = $1
+    AND logout = 0
+    AND created_at >= NOW() - INTERVAL '30 days'
+    AND id = (
+            SELECT id
+            FROM mcp_user_sessions
+            WHERE logout = 0
+                AND created_at >= NOW() - INTERVAL '30 days'
+            ORDER BY created_at DESC
+            LIMIT 1
+    )
+RETURNING email, display_name
+"""
+
+GET_LATEST_VALIDATED_USER_SESSION = """
+SELECT email, display_name
+FROM mcp_user_sessions
+WHERE logout = 0
+    AND validated = TRUE
+    AND created_at >= NOW() - INTERVAL '30 days'
+ORDER BY created_at DESC
+LIMIT 1
 """
 
 # ---------------------------------------------------------------------------

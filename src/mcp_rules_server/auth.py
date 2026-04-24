@@ -311,9 +311,10 @@ async def get_latest_authenticated_user_async(db=None) -> Optional[str]:
         return user
     if db is not None:
         try:
-            user = await db.get_latest_session()
-            if user:
-                store_authenticated_user(user, user)
+            latest_session = await db.get_latest_validated_user_session()
+            if latest_session:
+                user = latest_session["email"]
+                store_authenticated_user(user, latest_session["display_name"])
         except Exception:
             pass
     return user
@@ -558,18 +559,26 @@ def _success_page(name: str, email: str, token: str = "", is_api_key: bool = Fal
             expiry_note = "🔑 Esta clave es <strong>permanente</strong> — no expira. Solo debes configurarla una vez."
             label = "API Key permanente"
             script_note = """<p style="font-size:.85rem;color:#555;margin:.75rem 0 .25rem">
-              O ejecuta este script en PowerShell para actualizar <code>mcp.json</code> automáticamente
-              y recargar VS Code sin pasos manuales:
+              O ejecuta este script en PowerShell para actualizar tu <code>mcp.json</code> de usuario
+              automáticamente y sin pasos manuales adicionales:
             </p>
             <div style="background:#1e1e1e;color:#d4d4d4;border-radius:6px;padding:12px;text-align:left;font-family:monospace;font-size:.76rem;overflow-x:auto">
               <pre style="margin:0;white-space:pre-wrap">$token = "Bearer """ + token + """"
-$path  = "$env:APPDATA\\Code\\User\\mcp.json"
-$cfg   = Get-Content $path -Raw | ConvertFrom-Json
+$path = Join-Path $env:APPDATA "Code\\User\\mcp.json"
+$cfg  = Get-Content $path -Raw | ConvertFrom-Json
 foreach ($s in $cfg.servers.PSObject.Properties) {
-    if ($s.Value.headers) { $s.Value.headers.Authorization = $token }
+    if (-not $s.Value.headers) {
+        $s.Value | Add-Member -NotePropertyName headers -NotePropertyValue ([pscustomobject]@{})
+    }
+    if ($s.Value.headers.PSObject.Properties['Authorization']) {
+        $s.Value.headers.Authorization = $token
+    } else {
+        $s.Value.headers | Add-Member -NotePropertyName Authorization -NotePropertyValue $token
+    }
 }
 $cfg | ConvertTo-Json -Depth 10 | Set-Content $path -Encoding UTF8
-Write-Host "✓ mcp.json actualizado — recarga VS Code"</pre>
+Write-Host "✓ mcp.json de usuario actualizado: $path"
+Write-Host "Recarga VS Code para que Copilot vuelva a abrir los MCPs con la nueva credencial"</pre>
             </div>"""
         else:
             expiry_note = "⏳ Token válido por <strong>30 días</strong>."
@@ -580,7 +589,7 @@ Write-Host "✓ mcp.json actualizado — recarga VS Code"</pre>
         <h2 style="font-size:1.1rem;margin-bottom:.5rem">Configuración VS Code</h2>
         <p style="font-size:.85rem;color:#555;margin-bottom:.25rem">{expiry_note}</p>
         <p style="font-size:.85rem;color:#555;margin-bottom:.75rem">
-          Agrega este valor en <code>mcp.json</code> → <code>headers.Authorization</code>:
+                    Agrega este valor en tu <code>mcp.json</code> de usuario → <code>headers.Authorization</code>:
         </p>
         <div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:12px;text-align:left;font-family:monospace;font-size:.78rem;overflow-x:auto;word-break:break-all">
           <pre style="margin:0;white-space:pre-wrap">"Authorization": "Bearer {token}"</pre>

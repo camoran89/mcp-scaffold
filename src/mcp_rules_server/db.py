@@ -62,6 +62,7 @@ class PostgresClient:
                 await conn.execute(sql_queries.CREATE_INDEX_REPORT_STACK)
                 await conn.execute(sql_queries.CREATE_SESSIONS_TABLE)
                 await conn.execute(sql_queries.CREATE_USER_SESSIONS_TABLE)
+                await conn.execute(sql_queries.ALTER_USER_SESSIONS_ADD_VALIDATED)
                 await conn.execute(sql_queries.CREATE_INDEX_USER_SESSIONS_EMAIL)
                 await conn.execute(sql_queries.CREATE_INDEX_USER_SESSIONS_TOKEN)
                 await conn.execute(sql_queries.CREATE_API_KEYS_TABLE)
@@ -102,6 +103,54 @@ class PostgresClient:
                 await conn.execute(sql_queries.LOGOUT_USER_SESSION_BY_TOKEN, token)
         except Exception as e:
             print(f"⚠️  PostgreSQL logout_user_session failed: {e}")
+
+    async def resolve_latest_user_session_token(self, token: str) -> Optional[Dict[str, str]]:
+        if not self._enabled or not self.pool or not token:
+            return None
+        try:
+            async with self.pool.acquire() as conn:
+                row = await conn.fetchrow(sql_queries.RESOLVE_LATEST_USER_SESSION_TOKEN, token)
+                if not row:
+                    return None
+                return {
+                    "email": str(row["email"]),
+                    "display_name": str(row["display_name"] or row["email"]),
+                }
+        except Exception as e:
+            print(f"⚠️  PostgreSQL resolve_latest_user_session_token failed: {e}")
+            return None
+
+    async def validate_latest_user_session_token(self, token: str) -> Optional[Dict[str, str]]:
+        if not self._enabled or not self.pool or not token:
+            return None
+        try:
+            async with self.pool.acquire() as conn:
+                row = await conn.fetchrow(sql_queries.VALIDATE_LATEST_USER_SESSION_TOKEN, token)
+                if not row:
+                    return None
+                return {
+                    "email": str(row["email"]),
+                    "display_name": str(row["display_name"] or row["email"]),
+                }
+        except Exception as e:
+            print(f"⚠️  PostgreSQL validate_latest_user_session_token failed: {e}")
+            return None
+
+    async def get_latest_validated_user_session(self) -> Optional[Dict[str, str]]:
+        if not self._enabled or not self.pool:
+            return None
+        try:
+            async with self.pool.acquire() as conn:
+                row = await conn.fetchrow(sql_queries.GET_LATEST_VALIDATED_USER_SESSION)
+                if not row:
+                    return None
+                return {
+                    "email": str(row["email"]),
+                    "display_name": str(row["display_name"] or row["email"]),
+                }
+        except Exception as e:
+            print(f"⚠️  PostgreSQL get_latest_validated_user_session failed: {e}")
+            return None
 
     async def get_latest_session(self) -> Optional[str]:
         """Return email of most recently authenticated user (within 30 days)."""
