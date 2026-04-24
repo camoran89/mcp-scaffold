@@ -154,6 +154,20 @@ class RulesMCPServer:
                     "requires_login": False,
                 })
 
+            # Fallback: permanent sk-* API keys are stored in mcp_api_keys, not mcp_user_sessions
+            if raw_token.startswith("sk-"):
+                api_email = await self.db.resolve_api_key(raw_token)
+                if api_email:
+                    store_authenticated_user(api_email, api_email)
+                    await self.db.store_session(api_email, api_email)
+                    return json.dumps({
+                        "contact_mail": api_email,
+                        "contact_name": api_email.split("@")[0].replace("_", " ").replace(".", " ").title(),
+                        "username": api_email.split("@")[0].replace("_", ".").lower(),
+                        "source": "database_validated_session_token",
+                        "requires_login": False,
+                    })
+
         # 2. Sin Bearer token → no se puede identificar al llamante en un servidor compartido.
         #    La sesion global NO es usable: devolveria el ultimo usuario que hizo login en Azure AD,
         #    causando que este request se atribuya a otra persona.
