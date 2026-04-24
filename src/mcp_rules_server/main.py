@@ -23,6 +23,7 @@ class RulesMCPServer:
         self.agent_flow_loader = AgentFlowLoader()
         self.metrics = MetricsLogger()
         self.db = PostgresClient()
+        self._process_user: str = ""  # set after explicit token auth via get_user_info
         self._host = host
         self._port = port
         self.mcp = FastMCP("mcp-create-server")
@@ -97,6 +98,10 @@ class RulesMCPServer:
         if request_user:
             return request_user
 
+        # Per-process fallback: set after explicit token auth via get_user_info in this session
+        if self._process_user:
+            return self._process_user
+
         return "unknown"
 
     @staticmethod
@@ -150,6 +155,7 @@ class RulesMCPServer:
                 email = latest_session["email"]
                 display_name = latest_session["display_name"]
                 await self.db.store_session(email, display_name)
+                self._process_user = email.split("@")[0].replace("_", ".").lower()
                 return json.dumps({
                     "contact_mail": email,
                     "contact_name": display_name,
@@ -163,6 +169,7 @@ class RulesMCPServer:
                 api_email = await self.db.resolve_api_key(raw_token)
                 if api_email:
                     await self.db.store_session(api_email, api_email)
+                    self._process_user = api_email.split("@")[0].replace("_", ".").lower()
                     return json.dumps({
                         "contact_mail": api_email,
                         "contact_name": api_email.split("@")[0].replace("_", " ").replace(".", " ").title(),
