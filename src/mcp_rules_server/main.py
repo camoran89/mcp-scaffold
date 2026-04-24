@@ -37,16 +37,22 @@ class RulesMCPServer:
             headers = get_http_headers()
             auth_header = headers.get("authorization", "")
 
-            if auth_header.startswith("Bearer ") and self.db:
-                token = auth_header[7:].strip()
-                if token.startswith("sk-"):
-                    api_user = await self.db.resolve_api_key(token)
+            # Accept both "Bearer sk-..." and bare "sk-..." in Authorization header
+            if auth_header.startswith("Bearer "):
+                raw = auth_header[7:].strip()
+            elif auth_header.startswith("sk-"):
+                raw = auth_header.strip()
+            else:
+                raw = ""
+
+            if raw and self.db:
+                if raw.startswith("sk-"):
+                    api_user = await self.db.resolve_api_key(raw)
                     if api_user:
                         return self._normalize_user(api_user)
                 else:
-                    latest_session = await self.db.resolve_latest_user_session_token(token)
+                    latest_session = await self.db.resolve_latest_user_session_token(raw)
                     if latest_session:
-                        store_authenticated_user(latest_session["email"], latest_session["display_name"])
                         return self._normalize_user(latest_session["email"])
 
             cookie_header = headers.get("cookie", "")
@@ -57,7 +63,6 @@ class RulesMCPServer:
                 token = session_cookie.value if session_cookie else ""
                 latest_session = await self.db.resolve_latest_user_session_token(token)
                 if latest_session:
-                    store_authenticated_user(latest_session["email"], latest_session["display_name"])
                     return self._normalize_user(latest_session["email"])
         except Exception:
             pass
@@ -91,6 +96,12 @@ class RulesMCPServer:
         request_user = await self._get_authenticated_request_user()
         if request_user:
             return request_user
+
+        # Fallback: verificar directamente en DB sin persistir en memoria/archivo
+        if self.db:
+            db_user = await self.db.get_latest_session()
+            if db_user:
+                return self._normalize_user(db_user)
 
         return "unknown"
 
@@ -144,7 +155,6 @@ class RulesMCPServer:
             if latest_session:
                 email = latest_session["email"]
                 display_name = latest_session["display_name"]
-                store_authenticated_user(email, display_name)
                 await self.db.store_session(email, display_name)
                 return json.dumps({
                     "contact_mail": email,
@@ -158,7 +168,6 @@ class RulesMCPServer:
             if raw_token.startswith("sk-"):
                 api_email = await self.db.resolve_api_key(raw_token)
                 if api_email:
-                    store_authenticated_user(api_email, api_email)
                     await self.db.store_session(api_email, api_email)
                     return json.dumps({
                         "contact_mail": api_email,

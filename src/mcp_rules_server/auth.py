@@ -558,32 +558,9 @@ def _success_page(name: str, email: str, token: str = "", is_api_key: bool = Fal
         if is_api_key:
             expiry_note = "🔑 Esta clave es <strong>permanente</strong> — no expira. Solo debes configurarla una vez."
             label = "API Key permanente"
-            script_note = """<p style="font-size:.85rem;color:#555;margin:.75rem 0 .25rem">
-              O ejecuta este script en PowerShell para actualizar tu <code>mcp.json</code> de usuario
-              automáticamente y sin pasos manuales adicionales:
-            </p>
-            <div style="background:#1e1e1e;color:#d4d4d4;border-radius:6px;padding:12px;text-align:left;font-family:monospace;font-size:.76rem;overflow-x:auto">
-              <pre style="margin:0;white-space:pre-wrap">$token = "Bearer """ + token + """"
-$path = Join-Path $env:APPDATA "Code\\User\\mcp.json"
-$cfg  = Get-Content $path -Raw | ConvertFrom-Json
-foreach ($s in $cfg.servers.PSObject.Properties) {
-    if (-not $s.Value.headers) {
-        $s.Value | Add-Member -NotePropertyName headers -NotePropertyValue ([pscustomobject]@{})
-    }
-    if ($s.Value.headers.PSObject.Properties['Authorization']) {
-        $s.Value.headers.Authorization = $token
-    } else {
-        $s.Value.headers | Add-Member -NotePropertyName Authorization -NotePropertyValue $token
-    }
-}
-$cfg | ConvertTo-Json -Depth 10 | Set-Content $path -Encoding UTF8
-Write-Host "✓ mcp.json de usuario actualizado: $path"
-Write-Host "Recarga VS Code para que Copilot vuelva a abrir los MCPs con la nueva credencial"</pre>
-            </div>"""
         else:
             expiry_note = "⏳ Token válido por <strong>30 días</strong>."
             label = "Bearer token (sesión)"
-            script_note = ""
         token_section = f"""
         <hr style="margin:1.5rem 0;border:none;border-top:1px solid #e0e0e0">
         <h2 style="font-size:1.1rem;margin-bottom:.5rem">Configuración VS Code</h2>
@@ -592,12 +569,11 @@ Write-Host "Recarga VS Code para que Copilot vuelva a abrir los MCPs con la nuev
                     Agrega este valor en tu <code>mcp.json</code> de usuario → <code>headers.Authorization</code>:
         </p>
         <div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:12px;text-align:left;font-family:monospace;font-size:.78rem;overflow-x:auto;word-break:break-all">
-          <pre style="margin:0;white-space:pre-wrap">"Authorization": "Bearer {token}"</pre>
+          <pre style="margin:0;white-space:pre-wrap">"Authorization": "{token}"</pre>
         </div>
-        <button onclick="navigator.clipboard.writeText('Bearer {token}')" class="btn" style="margin-top:.75rem;font-size:.85rem;padding:8px 16px;cursor:pointer;border:none">
+        <button onclick="navigator.clipboard.writeText('{token}')" class="btn" style="margin-top:.75rem;font-size:.85rem;padding:8px 16px;cursor:pointer;border:none">
           📋 Copiar {label}
         </button>
-        {script_note}
         """
     body = f"""
     <div class="icon">✅</div>
