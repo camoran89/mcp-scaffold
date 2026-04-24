@@ -41,7 +41,7 @@ CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON mcp_user_sessions(token);
 
 INSERT_USER_SESSION = """
 INSERT INTO mcp_user_sessions (email, display_name, token, logout, validated)
-VALUES ($1, $2, $3, 0, FALSE)
+VALUES ($1, $2, $3, 0, TRUE)
 RETURNING id
 """
 
