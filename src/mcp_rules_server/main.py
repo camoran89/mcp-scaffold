@@ -7,7 +7,7 @@ from .db import PostgresClient
 from .metrics import MetricsLogger
 
 from .agents_flow import AgentFlowLoader
-from .auth import SESSION_COOKIE_NAME, get_latest_authenticated_user, get_latest_authenticated_user_async, get_session_user, is_authenticated_session_user, register_auth_routes, resolve_user_from_bearer_token
+from .auth import SESSION_COOKIE_NAME, get_latest_authenticated_user, get_latest_authenticated_user_async, get_session_user, is_authenticated_session_user, register_auth_routes, resolve_user_from_bearer_token, store_authenticated_user
 from .config import BASE_DIR
 from .rules_loader import RuleLoader
 from .stack_detector import StackDetector
@@ -36,6 +36,13 @@ class RulesMCPServer:
 
             headers = get_http_headers()
             auth_header = headers.get("authorization", "")
+
+            if auth_header.startswith("Bearer ") and self.db:
+                token = auth_header[7:].strip()
+                latest_session = await self.db.resolve_latest_user_session_token(token)
+                if latest_session:
+                    store_authenticated_user(latest_session["email"], latest_session["display_name"])
+                    return self._normalize_user(latest_session["email"])
 
             # 1. Try JWT session token (short-lived, 30 days)
             user = resolve_user_from_bearer_token(auth_header)
@@ -148,10 +155,13 @@ class RulesMCPServer:
         import json
         return json.dumps(self.loader.list_stacks())
 
-    async def _get_user_info(self) -> str:
+    async def _get_user_info(self, provided_token: str = "") -> str:
         import json
 
         GENERIC_USERS = {"root", "user", "usuario", "unknown", "undefined", "vscode-user", ""}
+        raw_token = (provided_token or "").strip()
+        if raw_token.lower().startswith("bearer "):
+            raw_token = raw_token[7:].strip()
 
         # 1. Per-request: Bearer token o cookie de sesión HTTP
         ad_user = await self._get_authenticated_request_user()
@@ -161,6 +171,21 @@ class RulesMCPServer:
                     "contact_name": ad_user.split("@")[0].replace("_", " ").replace(".", " ").title(),
                     "username": ad_user.split("@")[0].replace("_", ".").lower(),
                     "source": "bearer_token",
+                    "requires_login": False,
+                })
+
+        if raw_token and self.db:
+            latest_session = await self.db.validate_latest_user_session_token(raw_token)
+            if latest_session:
+                email = latest_session["email"]
+                display_name = latest_session["display_name"]
+                store_authenticated_user(email, display_name)
+                await self.db.store_session(email, display_name)
+                return json.dumps({
+                    "contact_mail": email,
+                    "contact_name": display_name,
+                    "username": email.split("@")[0].replace("_", ".").lower(),
+                    "source": "database_validated_session_token",
                     "requires_login": False,
                 })
 
@@ -178,7 +203,7 @@ class RulesMCPServer:
             "hint": (
                 "Para autenticarte, inicia sesion en Azure AD: "
                 "https://mcp-dev-rules.satrack.com/auth/login\n"
-                "Luego agrega el Bearer token en tu configuracion MCP de VS Code (ver instrucciones en la pagina de login)."
+                "O pega una sola vez tu token en get_user_info usando params.token para validar la ultima sesion guardada."
             ),
         })
 
@@ -450,7 +475,7 @@ class RulesMCPServer:
                 return self._list_stacks()
 
             elif action == "get_user_info":
-                return await self._get_user_info()
+                return await self._get_user_info(provided_token=p.get("token", ""))
 
             elif action == "validate_templates":
                 return self._validate_templates()
