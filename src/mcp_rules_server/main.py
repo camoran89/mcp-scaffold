@@ -24,6 +24,7 @@ class RulesMCPServer:
         self.metrics = MetricsLogger()
         self.db = PostgresClient()
         self._process_user: str = ""  # set after explicit token auth via get_user_info
+        self._process_token: str = ""  # raw token that validated _process_user; re-checked on each request
         self._host = host
         self._port = port
         self.mcp = FastMCP("mcp-create-server")
@@ -98,8 +99,22 @@ class RulesMCPServer:
         if request_user:
             return request_user
 
-        # Per-process fallback: set after explicit token auth via get_user_info in this session
-        if self._process_user:
+        # Per-process fallback: set after explicit token auth via get_user_info in this session.
+        # Re-validate the stored token against DB to detect logout / session deletion.
+        if self._process_user and self._process_token and self.db:
+            token = self._process_token
+            try:
+                if token.startswith("sk-"):
+                    alive = await self.db.resolve_api_key(token)
+                else:
+                    row = await self.db.resolve_latest_user_session_token(token)
+                    alive = row["email"] if row else None
+                if not alive:
+                    self._process_user = ""
+                    self._process_token = ""
+                    return "unknown"
+            except Exception:
+                pass
             return self._process_user
 
         return "unknown"
@@ -156,6 +171,7 @@ class RulesMCPServer:
                 display_name = latest_session["display_name"]
                 await self.db.store_session(email, display_name)
                 self._process_user = email.split("@")[0].replace("_", ".").lower()
+                self._process_token = raw_token
                 return json.dumps({
                     "contact_mail": email,
                     "contact_name": display_name,
@@ -170,6 +186,7 @@ class RulesMCPServer:
                 if api_email:
                     await self.db.store_session(api_email, api_email)
                     self._process_user = api_email.split("@")[0].replace("_", ".").lower()
+                    self._process_token = raw_token
                     return json.dumps({
                         "contact_mail": api_email,
                         "contact_name": api_email.split("@")[0].replace("_", " ").replace(".", " ").title(),
